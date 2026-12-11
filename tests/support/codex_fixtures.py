@@ -104,7 +104,7 @@ def prepared_fixture(workspace, monkeypatch, *, comparisons=False):
     return preparation, qpath, authpath, envelope, indexed, packet
 
 
-def execute_fixture(workspace, monkeypatch, *, envelope=None, comparisons=False):
+def execute_fixture(workspace, monkeypatch, *, envelope=None, comparisons=False, output_root=None):
     repo, *_ = workspace
     preparation, qualification, authorization, default, _, _ = prepared_fixture(
         workspace, monkeypatch, comparisons=comparisons
@@ -152,5 +152,6 @@ def execute_fixture(workspace, monkeypatch, *, envelope=None, comparisons=False)
         model="gpt-6-astra",
         authorization_path=authorization,
         qualification_path=qualification,
+        output_root=output_root,
     )
     return run, preparation, qualification, authorization

@@ -180,17 +180,84 @@ PDF pages produce extraction shortfalls, not manuscript defects. Text files have
 null page counts. Reading order/table structure are unsupported; signs, units,
 formulas and cross-references remain unverified. No OCR repair is performed.
 
-The versioned check catalogue encodes the approved ticket's review questions and
-false-positive safeguards. Shared evidence rules narrowly adapt two pinned
-Reviewer prompts; exact originals, hashes, upstream commit and MIT notice are
-retained. Every shared/module prompt hash is checked when planning; symlink,
-traversal, missing or changed prompts fail. Context/plan/preflight hashes bind
+The versioned check catalogue encodes the approved ticket's review questions,
+the statistical appraisal below and their false-positive safeguards. Shared
+evidence rules adapt two pinned Reviewer prompts. The repository retains their
+originals, hashes, upstream commit and MIT notice. Planning verifies each prompt
+hash and rejects symlinks, traversal and missing files. Context/plan/preflight hashes bind
 import identities, and mid-import plan drift preserves a failed raw attempt.
 
 External CONSORT/SPIRIT, STROBE/RECORD, STARD, TRIPOD+AI and PRISMA packs remain
 unapproved and unavailable. No guideline-specific claims are enabled. Flipping
 approval flags alone is refused; activating future guidance requires verified
 source bytes, version/applicability/license review and a tested loading path.
+
+### Statistical appraisal
+
+For each comparison the reviewer asks, **“Does the reported analysis support
+this particular claim?”**
+Catalogue version 2 routes 42 checks across the four supported designs. Select
+the medical workflow and the relevant comparison profiles as usual. Each new
+question is conditional. The reviewer determines its applicability from the
+study materials.
+
+| Check | Evidence to compare |
+|---|---|
+| `inference.sample_size` | The target effect or precision, the actual design inputs, and the power or precision claimed. For a fixed cohort, assess what the available information can resolve. |
+| `inference.procedure_estimand` | The quantity in the claim and the quantity addressed by the analysis, including the test-selection rule, rank or mean contrast, conditioning and baseline handling. |
+| `inference.variable_representation` | The role of a threshold, functional form or selected model term, the data used to choose it, and consequences for the particular estimate or interval. |
+| `inference.dependence` | The sampling or assignment unit, repeated or paired observations, and the unit used to calculate uncertainty. The trial allocation check separately addresses cluster randomization. |
+
+Existing checks cover the remaining applicable topics, including causal
+adjustment, missingness, validation and calibration, uncertainty, figures,
+denominators and reproducibility. The crosswalk identifies each question's
+owner, evidence basis, and a scientifically justified exception.
+[Statistical appraisal crosswalk](../config/medical_review/statistical_appraisal_v1.md)
+
+For a proposed concern, quote the claim and the passage or table specifying its
+analysis, retain both locators, explain the consequence for that comparison, and
+check the strongest supported alternative. For example, an adjusted OR of 0.70
+can support a statement about odds. A 30% lower risk at 90 days needs a risk
+contrast for that population and horizon. Look for separately standardized risks
+in the supplement before retaining the concern. Record an unavailable
+supplement as missing material.
+
+A protocol review considers the planned approach. Either a supplied protocol
+or its manuscript can serve as the primary text at this stage. A
+comparison-specific protocol designation applies to that comparison. A
+comparison declaring only `protocol` uses the bundle-level design if supplied. An
+explicit systematic-review or specialized-methods design receives the five core
+questions. A comparison with omitted or empty profiles inherits the plan's
+selected designs, including all four when the overall design is unresolved. A comparison
+with its own design receives its design-specific questions.
+
+Selecting a design with `--profile` overrides the bundle's design defaults
+and preserves its protocol stage. Selecting only `protocol` uses the bundle's
+designs, when supplied. An unclassified comparison or study with only an
+unsupported neighbor receives all four supported profiles for applicability
+review. The explicitly unsupported neighbor receives its five core questions.
+These include comparing the estimate and interval with a justified clinical
+threshold when the claim concerns clinical importance.
+
+For `trial.prespecification`, record when the authors made the decision relative
+to first access to relevant outcomes. A dated amendment log in the protocol
+can answer this question on its own. A published protocol supplied as a
+manuscript can serve both roles when the cited passage in that manuscript
+establishes the sequence for the comparison. A document date or the label “prespecified”
+leaves the sequence unresolved. In the existing `prespecified_exploratory`
+context field, use a known reported value such as
+`{"timing_relative_to_outcome_access": "before"}` with evidence IDs for the
+supporting passage. The other supported relations are `at_access` and `after`.
+Use comparison context for a named comparison and study context for a
+study-level check. For a check with applicable or unresolved scope, a missing
+or conflicting account leaves an explicit timing gap in coverage. The reviewer
+can still inspect the sources, review the planned
+methods and submit counterevidence. A source-linked sequence makes the timing
+available for review. Human assessment determines what it supports.
+
+New packets carry the scoped questions and safeguards. An updated catalogue
+requires a newly prepared packet.
+[Version comparison procedure](MEDICAL_REVIEW_EVALUATION.md#comparing-statistical-appraisal-versions)
 
 ## Upstream contract and attribution
 

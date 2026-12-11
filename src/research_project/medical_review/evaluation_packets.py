@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from research_project.medical_review.audit import recorded_artifact, validate_run_artifacts
+from research_project.medical_review.bundle import unreviewed_report_ids
 from research_project.medical_review.evaluation_reference import (
     _code_sources as reference_code_sources,
 )
@@ -125,7 +126,9 @@ def _limits(repetitions: int, packet_bytes: int, total_bytes: int) -> dict[str, 
     }
 
 
-def _instruction_files(repo: Path, case: dict[str, Any], condition: str) -> dict[str, bytes]:
+def _instruction_files(
+    repo: Path, case: dict[str, Any], condition: str, staged_versions: list[str]
+) -> dict[str, bytes]:
     upstream = repo / "config/medical_review/upstream"
     if condition == "original_reviewer":
         # These retained originals are not the complete executable workflow.
@@ -136,38 +139,63 @@ def _instruction_files(repo: Path, case: dict[str, Any], condition: str) -> dict
             for row in read_json(upstream / "provenance.json")["files"]
         }
     catalogue = read_json(repo / "config/medical_review/check_catalogue.json")
-    profiles = case["review_plan"]["selected_profiles"]
-    checks = [
-        r
-        for r in catalogue["checks"]
-        if r["module"] == "core" or set(r["profiles"]).intersection(profiles)
-    ]
-    # Only public rule text is copied. Bundle overrides, context fields, evidence
-    # annotations and source-reference decisions cannot enter this reconstruction.
+    modules = {r["check_id"]: r["module"] for r in catalogue["checks"]}
+    studies = {s["study_id"]: f"study-{i:03d}" for i, s in enumerate(case["bundle"]["studies"], 1)}
+    comparisons = {
+        c["comparison_id"]: f"comparison-{i:03d}"
+        for i, c in enumerate(case["bundle"].get("comparisons", []), 1)
+    }
+    scopes = {}
+    checks = []
+    unreviewed = unreviewed_report_ids(case["bundle"])
+    reviewed_versions = {
+        d["source_version_id"]
+        for d in case["bundle"]["documents"]
+        if d["availability"] == "supplied" and unreviewed.isdisjoint(d["report_ids"])
+    }
+    for row in case["review_plan"]["checks"]:
+        study = studies[row["study_id"]]
+        scope_id = comparisons.get(row["comparison_id"], study)
+        if scope_id not in scopes:
+            # Study and comparison labels can contain private interpretations. Only
+            # name sources the reviewer has in this evidence-access track.
+            versions = reviewed_versions.intersection(row["source_version_ids"])
+            scopes[scope_id] = {
+                "scope_id": scope_id,
+                "study_id": study,
+                "review_stage": row["review_stage"],
+                "source_version_ids": [v for v in staged_versions if v in versions],
+            }
+        # Questions and role alternatives come from the frozen plan. Applicability,
+        # rationales, source gaps and operator reconstruction stay private.
+        checks.append(
+            {
+                "scope_id": scope_id,
+                "module": modules[row["check_id"]],
+                **{
+                    k: row[k]
+                    for k in (
+                        "check_id",
+                        "reviewer",
+                        "question",
+                        "safeguard",
+                        "required_source_role_groups",
+                    )
+                },
+            }
+        )
     scope = {
-        "schema_version": "medical_evaluation_reviewer_scope_v1",
-        "profile_ids": profiles,
+        "schema_version": "medical_evaluation_reviewer_scope_v2",
+        "profile_ids": case["review_plan"]["selected_profiles"],
+        "scopes": list(scopes.values()),
         "shared_reconstruction": "withheld_reconstruct_from_staged_sources",
         "applicability": "reconstruct_from_staged_sources_profiles_are_routing_hints",
         "guidance_status": "unavailable_no_guideline_specific_claims",
         "output_schema": "instructions/upstream/reviewer_output.schema.json",
-        "checks": [
-            {
-                key: r[key]
-                for key in (
-                    "check_id",
-                    "module",
-                    "reviewer",
-                    "question",
-                    "safeguard",
-                    "required_source_role_groups",
-                )
-            }
-            for r in checks
-        ],
+        "checks": checks,
         "execution_permissions": {"allow_llm": False, "allow_web_search": False},
         "limitations": [
-            "Generic responsibilities are not inspected coverage or session-spawning instructions.",
+            "Routed questions do not establish inspected coverage.",
             "Source fidelity is unverified; reconstruct actual applicability from supplied bytes.",
             "Workspace staging is not process isolation or source transmission authorization.",
         ],
@@ -226,7 +254,9 @@ def _specifications(
                     "repetition": repetition,
                 },
             )
-            literals = _instruction_files(repo, case, comparison["condition_id"])
+            literals = _instruction_files(
+                repo, case, comparison["condition_id"], comparison["source_version_ids"]
+            )
             sources, aliases, paths = [], [], {}
             for index, version in enumerate(comparison["source_version_ids"], 1):
                 doc = docs[version]

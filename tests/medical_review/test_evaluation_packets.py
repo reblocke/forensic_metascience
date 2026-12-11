@@ -15,6 +15,7 @@ from test_evaluation_plan import plan_input, supplement
 from test_evaluation_reference import reference_input
 
 from research_project.inspect_sr.records import evidence_id, source_version_id
+from research_project.medical_review.codex_packet import prepare_packet, validate_packet
 from research_project.medical_review.evaluation import freeze_evaluation_plan, load_evaluation_plan
 from research_project.medical_review.evaluation_packets import (
     load_source_packets,
@@ -294,6 +295,125 @@ def test_packets_retain_declared_mixed_aim_profile_union_without_private_context
         assert scope["profile_ids"] == ["clinical_trial", "prediction_model"]
         assert {r["module"] for r in scope["checks"]} >= {"trial", "prediction"}
         assert (root / "instructions/prediction.txt").is_file()
+
+
+def test_blinded_questions_match_live_scope_and_use_only_staged_sources(workspace):
+    repo, path, _, bundle, _ = workspace
+    protocol = supplement(workspace)
+    protocol.update(role="protocol", report_ids=["protocol-report"])
+    bundle["reports"].append({"report_id": "protocol-report", "study_ids": ["synthetic"]})
+    ids = ("PRIVATE-RESULT-ANNOTATION", "PRIVATE-PLAN-ANNOTATION")
+    bundle["comparisons"] = [
+        {
+            "study_id": "synthetic",
+            "comparison_id": ids[0],
+            "report_ids": bundle["documents"][0]["report_ids"],
+            "profile_ids": ["clinical_trial"],
+        },
+        {
+            "study_id": "synthetic",
+            "comparison_id": ids[1],
+            "report_ids": ["protocol-report"],
+            "profile_ids": ["protocol", "prediction_model"],
+        },
+    ]
+    bundle["planned_checks"][0]["rationale"] = "PRIVATE-APPLICABILITY"
+    write_json(path, bundle)
+    prepared = prepare_packet(repo, path, qualification=None, profiles=["clinical_trial"])
+    live = validate_packet(repo, prepared["bundle"])["packet"]
+    parent, plan = reference_run(workspace)
+    run = prepare_source_packets(repo, parent)
+    packets = load_source_packets(repo, run)["packets"]["packets"]
+    frozen = plan["cases"][0]["review_plan"]["checks"]
+    for packet in packets:
+        root = packet_root(run, packet)
+        if packet["condition_id"] == "original_reviewer":
+            assert not (root / "review_scope.json").exists()
+            continue
+        raw = (root / "review_scope.json").read_text()
+        assert not any(
+            private in raw for private in (*ids, "PRIVATE-APPLICABILITY", "PRIVATE-REFERENCE")
+        )
+        scope = json.loads(raw)
+        assert scope["schema_version"] == "medical_evaluation_reviewer_scope_v2"
+        assert len(scope["scopes"]) == 2
+        for declared, routed in zip(ids, scope["scopes"], strict=True):
+            stage = "report" if declared == ids[0] else "protocol"
+            expected_version = bundle["documents"][0 if stage == "report" else 1][
+                "source_version_id"
+            ]
+            assert routed["source_version_ids"] == (
+                [expected_version] if expected_version in packet["source_version_ids"] else []
+            )
+            rows = [c for c in scope["checks"] if c["scope_id"] == routed["scope_id"]]
+            assert routed["review_stage"] == stage
+            live_rows = [c for c in live["checks"] if c["comparison_id"] == declared]
+            assert {c["review_stage"] for c in live_rows} == {stage}
+            for key in ("check_id", "question", "safeguard", "required_source_role_groups"):
+                assert [c[key] for c in rows] == [c[key] for c in live_rows]
+            assert [c["required_source_role_groups"] for c in rows] == [
+                c["required_source_role_groups"] for c in frozen if c["comparison_id"] == declared
+            ]
+
+
+def test_live_and_blinded_design_override_keep_bundle_protocol_stage(workspace):
+    repo, path, _, bundle, _ = workspace
+    bundle["profile_ids"] = ["prediction_model", "protocol"]
+    write_json(path, bundle)
+    prepared = prepare_packet(repo, path, qualification=None, profiles=["clinical_trial"])
+    live = validate_packet(repo, prepared["bundle"])
+    assert set(live["bundle"]["profile_ids"]) == {"clinical_trial", "protocol"}
+    direct = live["packet"]["checks"]
+    assert all(c["review_stage"] == "protocol" for c in direct)
+    assert all(c["question"].startswith("Assess the planned approach.") for c in direct)
+    assert "prediction.leakage" not in {c["check_id"] for c in direct}
+    parent, plan = reference_run(workspace)
+    assert all(r["review_stage"] == "protocol" for r in plan["cases"][0]["review_plan"]["checks"])
+    run = prepare_source_packets(repo, parent)
+    for packet in load_source_packets(repo, run)["packets"]["packets"]:
+        if packet["condition_id"] == "original_reviewer":
+            continue
+        scope = json.loads((packet_root(run, packet) / "review_scope.json").read_bytes())
+        assert {s["review_stage"] for s in scope["scopes"]} == {"protocol"}
+        for key in ("check_id", "question", "safeguard", "required_source_role_groups"):
+            assert [c[key] for c in scope["checks"]] == [c[key] for c in direct]
+
+
+@pytest.mark.parametrize("reviewed", [False, True])
+def test_scope_assigns_only_reviewed_multi_study_sources_on_each_track(workspace, reviewed):
+    repo, path, _, bundle, _ = workspace
+    own_report = bundle["reports"][0]["report_id"]
+    own_version = bundle["documents"][0]["source_version_id"]
+    shared = supplement(workspace)
+    shared.update(role="manuscript", report_ids=["shared-report"])
+    bundle["documents"].reverse()  # Use the shared report on the common-input track, too.
+    bundle["studies"].append({"study_id": "second"})
+    bundle["reports"].append(
+        {
+            "report_id": "shared-report",
+            "study_ids": ["synthetic", "second"],
+            "mapping_reviewed": reviewed,
+        }
+    )
+    bundle["comparisons"] = [
+        {"study_id": "synthetic", "comparison_id": "own", "report_ids": [own_report]},
+        {"study_id": "synthetic", "comparison_id": "shared", "report_ids": ["shared-report"]},
+    ]
+    write_json(path, bundle)
+    parent, _ = reference_run(workspace)
+    run = prepare_source_packets(repo, parent)
+    for packet in load_source_packets(repo, run)["packets"]["packets"]:
+        if packet["condition_id"] == "original_reviewer":
+            continue
+        root = packet_root(run, packet)
+        index = json.loads((root / "source_index.json").read_bytes())
+        assert shared["source_version_id"] in {s["source_version_id"] for s in index["sources"]}
+        scopes = json.loads((root / "review_scope.json").read_bytes())["scopes"]
+        assert {s["scope_id"]: s["source_version_ids"] for s in scopes} == {
+            "comparison-001": [own_version] if packet["track"] == "full_bundle" else [],
+            "comparison-002": [shared["source_version_id"]] if reviewed else [],
+            "study-002": [shared["source_version_id"]] if reviewed else [],
+        }
 
 
 @pytest.mark.parametrize("limit", ["packet", "total"])

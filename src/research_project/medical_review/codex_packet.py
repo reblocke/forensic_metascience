@@ -23,11 +23,24 @@ from research_project.medical_review.records import (
     read_json,
     write_json,
 )
-from research_project.medical_review.routing import build_review_plan
+from research_project.medical_review.routing import build_review_plan, resolve_bundle_profiles
+
+PACKET_SCHEMA = "medical_codex_packet_v2"
 
 
 def _encoded(packet: dict[str, Any]) -> bytes:
     return (json.dumps(packet, sort_keys=True, ensure_ascii=False, indent=2) + "\n").encode()
+
+
+def _packet_checks(plan: dict[str, Any], schema: str) -> list[dict[str, Any]]:
+    # The planner takes question and safeguard from public rules. Operator
+    # applicability overrides, private rationales and context stay local.
+    fields = ("check_id", "study_id", "comparison_id", "question", "safeguard")
+    if schema == PACKET_SCHEMA:
+        fields += ("review_stage", "required_source_role_groups")
+    elif schema != "medical_codex_packet_v1":
+        raise ValueError("Unsupported Codex review packet schema.")
+    return [{key: row[key] for key in fields} for row in plan["checks"]]
 
 
 def _prompt_bytes(repo: Path, raw: bytes) -> int:
@@ -148,10 +161,12 @@ def prepare_packet(
     preflight = structural_preflight(repo, bundle)
     # Applicability remains an operator planning hint; annotations never enter the packet.
     context = build_study_context(bundle, bundle.get("context_fields"))
-    plan = build_review_plan(bundle, context, profiles or bundle.get("profile_ids"), repo)
+    bundle_profiles = resolve_bundle_profiles(bundle, profiles)
+    plan = build_review_plan(bundle, context, bundle_profiles, repo)
     key = content_hash(
         {
             "bundle": digest,
+            "bundle_profiles": bundle_profiles,
             "preflight": content_hash(preflight),
             "plan": content_hash(plan),
             "policy": policy,
@@ -170,11 +185,44 @@ def prepare_packet(
     if root.exists():
         validate_packet(repo, result["bundle"])
         return result
+    packet = {
+        "schema_version": PACKET_SCHEMA,
+        "paper_id": bundle.get("upstream_paper_id"),
+        "studies": [{"study_id": s["study_id"]} for s in bundle["studies"]],
+        "reports": [
+            {"report_id": r["report_id"], "study_ids": r["study_ids"]} for r in bundle["reports"]
+        ],
+        "comparisons": [
+            {k: c.get(k) for k in ("comparison_id", "study_id", "report_ids")}
+            for c in bundle.get("comparisons", [])
+        ],
+        "checks": _packet_checks(plan, PACKET_SCHEMA),
+        "routing": {
+            "requested_profiles": plan["requested_profiles"],
+            "selected_profiles": plan["selected_profiles"],
+            "unsupported_profiles": plan["unsupported_profiles"],
+            "routing_status": plan["routing_status"],
+        },
+        "sources": _expected_sources(bundle, preflight),
+        "guidance_status": "unavailable_no_guideline_specific_claims",
+        "limitations": [
+            "Source semantics and visual fidelity are unverified.",
+            "Page numbers are one-based physical PDF pages; text units have no invented page.",
+            "Tables, figures, reading order and extraction may be incomplete.",
+            "Empty findings never establish completed coverage.",
+        ],
+    }
+    raw = _encoded(packet)
+    if _prompt_bytes(repo, raw) > policy["max_prompt_bytes"]:
+        raise ValueError(
+            "Complete Codex packet prompt exceeds byte limit; no truncation permitted."
+        )
     root.mkdir(parents=True)
     indexed = copy.deepcopy(bundle)
     indexed["revision"] += 1
-    indexed["profile_ids"] = plan["requested_profiles"]
-    packet_sources = _expected_sources(indexed, preflight)
+    # Retain the operator's bundle-level scope. The plan already incorporates
+    # each comparison's declarations; propagating their union would change sibling scopes.
+    indexed["profile_ids"] = bundle_profiles
     for position, (doc, parsed) in enumerate(
         zip(indexed["documents"], preflight["sources"], strict=True)
     ):
@@ -221,57 +269,12 @@ def prepare_packet(
                     "source_semantics_verified": False,
                 }
                 indexed["evidence"].append(anchor)
-    catalogue = {
-        c["check_id"]: c
-        for c in read_json(repo / "config/medical_review/check_catalogue.json")["checks"]
-    }
-    packet = {
-        "schema_version": "medical_codex_packet_v1",
-        "paper_id": bundle.get("upstream_paper_id"),
-        "studies": [{"study_id": s["study_id"]} for s in bundle["studies"]],
-        "reports": [
-            {"report_id": r["report_id"], "study_ids": r["study_ids"]} for r in bundle["reports"]
-        ],
-        "comparisons": [
-            {k: c.get(k) for k in ("comparison_id", "study_id", "report_ids")}
-            for c in bundle.get("comparisons", [])
-        ],
-        "checks": [
-            {
-                "check_id": c["check_id"],
-                "study_id": c["study_id"],
-                "comparison_id": c["comparison_id"],
-                "question": catalogue[c["check_id"]]["question"],
-                "safeguard": catalogue[c["check_id"]]["safeguard"],
-            }
-            for c in plan["checks"]
-            if c["check_id"] in catalogue
-        ],
-        "routing": {
-            "requested_profiles": plan["requested_profiles"],
-            "selected_profiles": plan["selected_profiles"],
-            "unsupported_profiles": plan["unsupported_profiles"],
-            "routing_status": plan["routing_status"],
-        },
-        "sources": packet_sources,
-        "guidance_status": "unavailable_no_guideline_specific_claims",
-        "limitations": [
-            "Source semantics and visual fidelity are unverified.",
-            "Page numbers are one-based physical PDF pages; text units have no invented page.",
-            "Tables, figures, reading order and extraction may be incomplete.",
-            "Empty findings never establish completed coverage.",
-        ],
-    }
-    raw = _encoded(packet)
-    if _prompt_bytes(repo, raw) > policy["max_prompt_bytes"]:
-        raise ValueError(
-            "Complete Codex packet prompt exceeds byte limit; no truncation permitted."
-        )
     with result["packet"].open("xb") as stream:
         stream.write(raw)
     indexed["codex_packet"] = {
         "schema_version": "medical_codex_packet_binding_v1",
         "parent_bundle_sha256": digest,
+        "catalogue_sha256": plan["catalogue_sha256"],
         "packet_path": result["packet"].relative_to(repo).as_posix(),
         "packet_sha256": hashlib.sha256(raw).hexdigest(),
         "policy_sha256": content_hash(policy),
@@ -324,39 +327,28 @@ def validate_packet(repo: Path, bundle_path: Path) -> dict[str, Any]:
     if hashlib.sha256(raw).hexdigest() != binding["packet_sha256"]:
         raise ValueError("Codex packet bytes changed.")
     packet = read_json(path)
-    if packet.get("schema_version") != "medical_codex_packet_v1" or packet.get(
-        "paper_id"
-    ) != bundle.get("upstream_paper_id"):
+    if packet.get("schema_version") != PACKET_SCHEMA or packet.get("paper_id") != bundle.get(
+        "upstream_paper_id"
+    ):
         raise ValueError("Codex packet identity mismatch.")
-    validate_packet_content(repo, bundle, packet)
+    plan = build_review_plan(
+        bundle,
+        build_study_context(bundle, bundle.get("context_fields")),
+        None,
+        repo,
+    )
+    if binding.get("catalogue_sha256") != plan["catalogue_sha256"]:
+        raise ValueError("Medical catalogue changed; prepare a new source packet.")
+    validate_packet_content(repo, bundle, packet, plan=plan)
     if _prompt_bytes(repo, raw) > execution_policy()["max_prompt_bytes"]:
         raise ValueError("Codex packet prompt byte limit exceeded.")
     return {"bundle": bundle, "packet": packet, "raw": raw}
 
 
-def validate_packet_content(repo: Path, bundle: dict[str, Any], packet: dict[str, Any]) -> None:
-    """Re-extract bound source units without treating historical policy as current."""
-    plan = build_review_plan(
-        bundle,
-        build_study_context(bundle, bundle.get("context_fields")),
-        bundle.get("profile_ids"),
-        repo,
-    )
-    catalogue = {
-        c["check_id"]: c
-        for c in read_json(repo / "config/medical_review/check_catalogue.json")["checks"]
-    }
-    expected_checks = [
-        {
-            "check_id": c["check_id"],
-            "study_id": c["study_id"],
-            "comparison_id": c["comparison_id"],
-            "question": catalogue[c["check_id"]]["question"],
-            "safeguard": catalogue[c["check_id"]]["safeguard"],
-        }
-        for c in plan["checks"]
-        if c["check_id"] in catalogue
-    ]
+def validate_packet_content(
+    repo: Path, bundle: dict[str, Any], packet: dict[str, Any], *, plan: dict[str, Any]
+) -> None:
+    """Re-extract source units and compare with the caller's verified current or historical plan."""
     for doc in bundle["documents"]:
         if doc["availability"] == "supplied":
             _source_path(repo, {"bundle": bundle}, doc)
@@ -375,7 +367,7 @@ def validate_packet_content(repo: Path, bundle: dict[str, Any], packet: dict[str
             "guidance_status",
             "limitations",
         }
-        or packet["checks"] != expected_checks
+        or packet["checks"] != _packet_checks(plan, packet["schema_version"])
         or packet["sources"] != expected_sources
         or packet["studies"] != [{"study_id": s["study_id"]} for s in bundle["studies"]]
         or packet["reports"]

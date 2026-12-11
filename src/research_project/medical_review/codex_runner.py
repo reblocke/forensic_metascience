@@ -283,7 +283,7 @@ def run_codex_review(
     limits = _limits_codex(limits)
     bundle, digest = load_bundle(repo, bundle_path)
     context = build_study_context(bundle, bundle.get("context_fields"))
-    plan = build_review_plan(bundle, context, profiles or bundle.get("profile_ids"), repo)
+    plan = build_review_plan(bundle, context, profiles, repo)
     auth = (
         read_json(
             private_path(
@@ -326,7 +326,7 @@ def run_codex_review(
             packet_sha256=bundle["codex_packet"]["packet_sha256"],
             execution_policy_sha256=content_hash(execution_policy()),
         )
-        prepared_plan = build_review_plan(bundle, context, bundle.get("profile_ids"), repo)
+        prepared_plan = build_review_plan(bundle, context, None, repo)
         if plan != prepared_plan:
             raise ValueError("Requested profiles differ from the prepared packet plan.")
         paths = {repo / d["path"] for d in bundle["documents"] if d["availability"] == "supplied"}

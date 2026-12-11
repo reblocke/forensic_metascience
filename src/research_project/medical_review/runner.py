@@ -28,7 +28,7 @@ from research_project.medical_review.records import (
     read_json,
     write_json,
 )
-from research_project.medical_review.routing import build_review_plan
+from research_project.medical_review.routing import APPRAISAL_CROSSWALK, build_review_plan
 from research_project.run_manifest import create_run, update_run
 
 DEFAULT_LIMITS = {
@@ -304,7 +304,6 @@ def run_review(
     bundle_path = private_path(repo, bundle_path, PRIVATE_SOURCES)
     bundle, bundle_hash = load_bundle(repo, bundle_path)
     context = build_study_context(bundle, bundle.get("context_fields"))
-    profiles = profiles or bundle.get("profile_ids")
     plan = build_review_plan(bundle, context, profiles, repo)
     output = private_path(repo, output_root or PRIVATE_RUNS, PRIVATE_RUNS)
     authorization_record = None
@@ -349,6 +348,7 @@ def run_review(
         *([input_path] if input_path else []),
         *([authorization_path] if authorization_path else []),
         repo / "config/medical_review/check_catalogue.json",
+        repo / APPRAISAL_CROSSWALK,
         repo / "config/medical_review/guidance_registry.json",
         *[repo / p["path"] for p in plan["prompt_sources"]],
     ]

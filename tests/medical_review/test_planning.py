@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -13,6 +15,54 @@ from research_project.medical_review.preflight import structural_preflight
 from research_project.medical_review.routing import build_review_plan
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_statistical_crosswalk_accounts_for_topics_and_journal_recommendations(workspace):
+    repo, *_ = workspace
+    catalogue = json.loads((repo / "config/medical_review/check_catalogue.json").read_bytes())
+    source = catalogue["rule_provenance"]["statistical_appraisal"]
+    raw = (repo / source["path"]).read_bytes()
+    assert hashlib.sha256(raw).hexdigest() == source["sha256"]
+    checks = {c["check_id"]: c for c in catalogue["checks"]}
+    topics, journal, seen = set(), set(), set()
+    for line in raw.decode().splitlines():
+        if not re.match(r"^\| J?\d", line):
+            continue
+        item, basis, owner, when, example = (field.strip() for field in line.strip("|").split("|"))
+        assert item not in seen and basis and when and example
+        seen.add(item)
+        if item.startswith("J"):
+            journal.add(int(item[1:]))
+        else:
+            topics.add(int(item.rstrip("abcde")))
+        if item in {"31", "J4"}:
+            assert owner.startswith(("Reader guidance.", "Editorial policy."))
+            continue
+        check = checks[owner]
+        prompt = (repo / f"prompts/medical_review/{check['module']}.txt").read_text()
+        assert check["question"] in prompt and check["safeguard"] in prompt
+    assert topics == set(range(1, 32)) and journal == set(range(1, 13))
+    assert {"7a", "7b", "7c", "7d", "14a", "14b", "14c", "14d", "24c"} <= seen
+
+
+def test_changed_crosswalk_requires_a_new_pin_for_fresh_plans(workspace):
+    repo, _, _, bundle, _ = workspace
+    path = repo / "config/medical_review/statistical_appraisal_v1.md"
+    with path.open("a") as stream:
+        stream.write("Changed source map.")
+    with pytest.raises(ValueError, match="crosswalk"):
+        build_review_plan(bundle, build_study_context(bundle), ["clinical_trial"], repo)
+
+
+def test_protocol_only_can_review_planned_statistical_methods(workspace):
+    repo, _, _, bundle, _ = workspace
+    bundle["documents"][0]["role"] = "protocol"
+    context = build_study_context(bundle)
+    for profiles, gaps in [(["protocol", "clinical_trial"], False), (["clinical_trial"], True)]:
+        plan = build_review_plan(bundle, context, profiles, repo)
+        check = next(c for c in plan["checks"] if c["check_id"] == "inference.procedure_estimand")
+        assert bool(check["required_source_gaps"]) == gaps
+        assert check["execution"] == "not_requested"
 
 
 def test_context_keeps_reported_facts_interpretations_and_unknowns_separate(workspace):
@@ -184,6 +234,103 @@ def test_missing_sap_prevents_prespecification_verification(workspace):
     assert check["verification_available"] is False
     assert check["assessment"] == "cannot_verify"
     assert check["execution"] == "not_requested"
+
+
+def test_inapplicable_prespecification_check_does_not_require_decision_timing(workspace):
+    repo, _, _, bundle, _ = workspace
+    bundle["documents"][0]["role"] = "protocol"
+    bundle["planned_checks"] = [
+        {
+            "check_id": "trial.prespecification",
+            "study_id": "synthetic",
+            "applicability": "not_applicable",
+            "rationale": "This design description makes no claim about a prior decision.",
+        }
+    ]
+    plan = build_review_plan(
+        bundle, build_study_context(bundle), ["clinical_trial", "protocol"], repo
+    )
+    check = next(r for r in plan["checks"] if r["check_id"] == "trial.prespecification")
+    assert check["applicability"] == "not_applicable"
+    assert check["required_source_gaps"] == []
+    assert check["assessment"] == "not_assessed"
+
+
+@pytest.mark.parametrize("implicit_study", [False, True])
+def test_bundle_protocol_stage_resolves_untyped_scopes_independently(workspace, implicit_study):
+    repo, _, _, bundle, _ = workspace
+    bundle["planned_checks"] = []
+    bundle["comparisons"] = [
+        {"comparison_id": "typed", "study_id": "synthetic", "profile_ids": ["clinical_trial"]}
+    ]
+    if implicit_study:
+        bundle["studies"].append({"study_id": "second"})
+    else:
+        bundle["comparisons"].append({"comparison_id": "untyped", "study_id": "synthetic"})
+    plan = build_review_plan(bundle, build_study_context(bundle), ["protocol"], repo)
+    assert plan["routing_status"] == "unresolved"
+    assert "prediction_model" in plan["selected_profiles"]
+    assert {
+        r["comparison_id"] for r in plan["checks"] if r["check_id"] == "prediction.validation"
+    } == {None if implicit_study else "untyped"}
+
+
+@pytest.mark.parametrize("implicit_study", [False, True])
+def test_untyped_scope_with_only_an_unsupported_neighbor_gets_all_profiles(
+    workspace, implicit_study
+):
+    repo, _, _, bundle, _ = workspace
+    bundle["planned_checks"] = []
+    bundle["comparisons"] = [
+        {
+            "study_id": "synthetic",
+            "comparison_id": "methods",
+            "profile_ids": ["protocol", "methods"],
+        }
+    ]
+    if implicit_study:
+        bundle["studies"].append({"study_id": "second"})
+    else:
+        bundle["comparisons"].append({"study_id": "synthetic", "comparison_id": "untyped"})
+    plan = build_review_plan(bundle, build_study_context(bundle), None, repo)
+    methods = [c for c in plan["checks"] if c["comparison_id"] == "methods"]
+    untyped = [c for c in plan["checks"] if c["comparison_id"] != "methods"]
+    assert len(methods) == 5 and all(c["check_id"].startswith("core.") for c in methods)
+    assert len(untyped) == 42 and all(c["applicability"] == "unknown" for c in untyped)
+    assert plan["routing_status"] == "unresolved"
+
+
+def test_omitted_profiles_inherit_the_union_even_with_a_bundle_protocol_stage(workspace):
+    repo, _, _, bundle, _ = workspace
+    bundle["planned_checks"] = []
+    bundle["comparisons"] = [
+        {
+            "comparison_id": "prediction",
+            "study_id": "synthetic",
+            "profile_ids": ["prediction_model"],
+        },
+        {"comparison_id": "unspecified", "study_id": "synthetic"},
+        {"comparison_id": "protocol", "study_id": "synthetic", "profile_ids": ["protocol"]},
+    ]
+    plan = build_review_plan(
+        bundle, build_study_context(bundle), ["clinical_trial", "protocol"], repo
+    )
+    assert plan["selected_profiles"] == ["clinical_trial", "prediction_model"]
+    assert {
+        r["comparison_id"] for r in plan["checks"] if r["check_id"] == "prediction.validation"
+    } == {"prediction", "unspecified"}
+    assert {r["comparison_id"] for r in plan["checks"] if r["check_id"] == "trial.assignment"} == {
+        "unspecified",
+        "protocol",
+    }
+
+
+def test_protocol_flag_without_design_keeps_bundle_design(workspace):
+    repo, _, _, bundle, _ = workspace
+    bundle["profile_ids"] = ["clinical_trial"]
+    plan = build_review_plan(bundle, build_study_context(bundle), ["protocol"], repo)
+    assert plan["selected_profiles"] == ["clinical_trial"]
+    assert all(c["review_stage"] == "protocol" for c in plan["checks"])
 
 
 def test_guideline_assertions_remain_disabled_without_approved_pack(workspace):

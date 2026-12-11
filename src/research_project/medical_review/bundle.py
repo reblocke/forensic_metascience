@@ -216,6 +216,15 @@ def _verify_file(repo_root: Path, value: Any, digest: Any, scope: Path) -> Path:
     return path
 
 
+def unreviewed_report_ids(bundle: dict[str, Any]) -> set[str]:
+    """Multi-study reports whose document-to-study associations remain unresolved."""
+    return {
+        r["report_id"]
+        for r in bundle["reports"]
+        if len(r["study_ids"]) > 1 and r.get("mapping_reviewed") is not True
+    }
+
+
 def resolve_source_object(bundle: dict[str, Any], obj: dict[str, Any]) -> dict[str, Any]:
     """Resolve a declared exact anchor; this is not visual/source-semantic verification."""
     unresolved = {
@@ -232,10 +241,7 @@ def resolve_source_object(bundle: dict[str, Any], obj: dict[str, Any]) -> dict[s
     if len(matches) != 1 or not obj.get("text_quote"):
         return unresolved
     doc = matches[0]
-    reports = [row for row in bundle["reports"] if row["report_id"] in doc["report_ids"]]
-    if any(
-        len(row["study_ids"]) > 1 and row.get("mapping_reviewed") is not True for row in reports
-    ):
+    if unreviewed_report_ids(bundle).intersection(doc["report_ids"]):
         return {**unresolved, "reason": "Unreviewed multi-study report mapping."}
     if not any(obj.get(key) is not None for key in ("page", "page_label", "section")):
         return unresolved

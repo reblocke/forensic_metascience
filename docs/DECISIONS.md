@@ -1,5 +1,58 @@
 # Decisions (architecture + scientific choices)
 
+## 2026-12-06 — Statistical appraisal in medical catalogue version 2
+
+The user approved integrating every manuscript-applicable item from the supplied
+Harrell appraisal into the existing comparison-scoped medical review. Four new
+conditional questions address design targets, procedure and estimand, variable
+representation, and dependence. Existing responsibilities carry the other
+topics. Scope comes from design and intended use. Clinical importance,
+selection, bias direction and equivalence require evidence for the particular
+claim. The audit author's priority ratings supply no score or automatic
+disposition. The crosswalk records sources and exceptions, including the
+distinction between probability calibration and rank preservation under
+strictly increasing transformations. [Versioned crosswalk](../config/medical_review/statistical_appraisal_v1.md)
+
+Fresh review plans bind the revised catalogue and prompt hashes. A protocol
+can supply the primary text of its planned comparison. Recovery verifies the
+original generation request, plan and packet and uses that plan in its derived
+import. This prevents newly introduced questions from appearing as historical
+coverage. Frozen evaluations use a separate plan in each revision.
+[Medical review guide](MEDICAL_REVIEW.md#statistical-appraisal) · [Version comparison](MEDICAL_REVIEW_EVALUATION.md#comparing-statistical-appraisal-versions)
+
+The follow-up review reproduced five cases. Planning now resolves the inherited
+profile set before producing comparison questions and respects unsupported
+designs declared at either level. A protocol supplies planned methods. Its
+prespecification check also needs source-linked decision timing relative to
+outcome access. The packet cache binds the stored bundle-level profiles so an
+authorization always refers to a reproducible indexed bundle.
+
+The held-out comparison is intended to evaluate the released workflow. Its
+two adapted conditions therefore receive the frozen comparison-specific
+questions, protocol stage and permitted source roles. Opaque scope identifiers
+and track-specific source lists preserve blinding.
+
+Selecting a design preserves a bundle's protocol stage in live and frozen
+reviews. An untyped scope with only an unsupported neighbor receives the four
+supported profiles. A published protocol may document its own amendment
+history under either primary source role. When the manuscript supplies that
+history, the comparison's timing citation must identify the manuscript.
+Core-only reviews also compare estimates and intervals with justified clinical
+thresholds. Fresh Codex packets expose the stage and permitted source roles.
+Offline recovery checks the registered parent plan and its original packet
+version in any supported private output directory.
+
+Blinded packets assign staged sources to a comparison using reviewed study
+mappings. The two-checkout comparison estimates the combined release effect
+of routing, source assignments, packet changes and revised statistical rules.
+Reviewer performance still requires held-out studies and blinded judgments.
+
+Verification on a volume with a space in its name exposed a path error in
+the native evaluation driver. On Unix, R opens the script with decoded
+whitespace but retains escape sequences in its reported file argument. The
+driver now decodes those sequences before locating the archived R source.
+The same descriptive calculations run from either location.
+
 ## 2026-10-17: Versioned offline citation recovery
 
 Use a finding-scoped citation namespace and an immutable transformation ledger rather than weakening the generic importer. Version-2 reading permits exact unique excerpts with source hashes and byte offsets; version-1 behavior stays unchanged. Retain multiple valid comparison associations on one proposal within a study. Offline recovery binds the completed source run and creates new private lineage without reauthorizing, regenerating, overwriting failures, or promoting human/numerical authority.

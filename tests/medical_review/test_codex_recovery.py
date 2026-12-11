@@ -6,10 +6,12 @@ import json
 
 import pytest
 from support.codex_fixtures import execute_fixture
+from support.medical_review_fixtures import write_json
 
 from research_project.medical_review.audit import load_dossier
+from research_project.medical_review.codex_packet import prepare_packet, validate_packet
 from research_project.medical_review.codex_recovery import import_codex
-from research_project.medical_review.records import content_hash, read_json
+from research_project.medical_review.records import PRIVATE_RUNS, content_hash, read_json
 
 
 def forbid(*args, **kwargs):
@@ -65,6 +67,45 @@ def register_modified(run, path):
         if row["path"] == str(path.relative_to(run)):
             row["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
     manifest_path.write_text(json.dumps(m))
+
+
+def test_recovery_keeps_registered_questions_after_catalogue_revision(workspace, monkeypatch):
+    repo, bundle_path, *_ = workspace
+    output_root = repo / PRIVATE_RUNS / "pilot"
+    parent, preparation, *_ = execute_fixture(workspace, monkeypatch, output_root=output_root)
+    assert parent.parent == output_root / "synthetic"
+    parent_manifest = (parent / "run_manifest.json").read_bytes()
+    original = read_json(parent / "processed/medical_review/review_plan.json")
+    catalogue_path = repo / "config/medical_review/check_catalogue.json"
+    catalogue = read_json(catalogue_path)
+    catalogue["checks"] = [c for c in catalogue["checks"] if c["check_id"] != "inference.effects"]
+    write_json(catalogue_path, catalogue)
+    with pytest.raises(ValueError, match="catalogue|scope"):
+        validate_packet(repo, preparation["bundle"])
+    fresh = prepare_packet(repo, bundle_path, profiles=["clinical_trial"], qualification=None)
+    assert fresh["packet"] != preparation["packet"]
+    assert "inference.effects" not in {c["check_id"] for c in read_json(fresh["packet"])["checks"]}
+
+    monkeypatch.setattr("research_project.medical_review.codex_runner._launch", forbid)
+    recovered = import_codex(repo, parent)
+    dossier = load_dossier(repo, recovered)
+    assert dossier["review_plan"] == original
+    assert dossier["proposals"][0]["plan_sha256"] == content_hash(original)
+    assert "inference.effects" in {c["check_id"] for c in dossier["coverage"]}
+    assert dossier["reading_execution"]["new_model_calls"] == 0
+    assert import_codex(repo, parent) == recovered
+    assert (parent / "run_manifest.json").read_bytes() == parent_manifest
+
+
+def test_recovery_rejects_reregistered_plan_with_wrong_request_digest(workspace, monkeypatch):
+    parent, *_ = execute_fixture(workspace, monkeypatch)
+    path = parent / "processed/medical_review/review_plan.json"
+    plan = read_json(path)
+    plan["checks"][0]["safeguard"] = "Changed after generation."
+    write_json(path, plan)
+    register_modified(parent, path)
+    with pytest.raises(ValueError, match="plan"):
+        import_codex(workspace[0], parent)
 
 
 def test_incomplete_stream_rejected_even_with_registered_hash(workspace, monkeypatch):
