@@ -702,3 +702,33 @@ def test_offline_codex_excerpt_recovery_renders(workspace, monkeypatch):
         assert "offline_recovery" in text
         assert "pending" in text
     assert load_dossier(repo, report)["reading_execution"]["new_model_calls"] == 0
+
+
+@pytest.mark.report_integration
+def test_claim_interval_html_pdf(workspace):
+    from pypdf import PdfReader
+    from support.claim_interval_review import interval_run
+
+    if not shutil.which("quarto"):
+        if os.environ.get("FORENSICS_REQUIRE_REPORT_INTEGRATION") == "1":
+            pytest.fail("Quarto is required for the claim interval report.")
+        pytest.skip("Quarto unavailable")
+    repo, *_ = workspace
+    source = interval_run(workspace)
+    (repo / "notebooks").mkdir()
+    shutil.copy(Path(__file__).resolve().parents[2] / "notebooks/medical_manuscript_review.qmd",
+                repo / "notebooks")
+    output = render_review(repo, source, html=True, pdf=True)
+    model = json.loads((output / "processed/medical_review/report_model.json").read_text())
+    root = output / "reports/medical_review"
+    html = (root / "review.html").read_text()
+    pdf = PdfReader(root / "review.pdf")
+    text = " ".join(" ".join(page.extract_text() or "" for page in pdf.pages).split())
+    for excerpt in ("Claim and confidence interval", "Clinical threshold", "Lower limit",
+                    "Upper limit", "pending", "coverage remains unavailable", "Open original source"):
+        assert excerpt in html and excerpt in text
+    href = model["source_navigation"]["documents"][0]["href"]
+    assert f'href="{href}"' in html
+    assert any(href == str(annotation.get_object().get("/A", {}).get("/URI", ""))
+               for page in pdf.pages for annotation in page.get("/Annots", []))
+    assert load_dossier(repo, output)["claim_interval_results"] == model["claim_interval_results"]
