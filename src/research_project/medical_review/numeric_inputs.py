@@ -58,13 +58,50 @@ def required_input_fields(request: dict[str, Any]) -> dict[str, Any]:
     return fields
 
 
+CLAIM_INPUT = "medical_claim_interval_input_review_input_v1"
+CLAIM_REVIEW = "medical_claim_interval_input_review_v1"
+
+
+def required_claim_fields(result: dict[str, Any]) -> dict[str, tuple[Any, str]]:
+    """Map each transcribed value and comparison assumption to its cited source role."""
+    request = result["request"]
+    fields = {}
+    region = request["region"]
+    context = request["context"]
+    region_role = (
+        "claim"
+        if region["source"] is None and region["provenance"] in ("effect_null", "stated_value")
+        else "region"
+    )
+    method_role = "method" if context["formal"] or context["method_source"] is not None else "claim"
+    for name, role in (
+        ("claim", "claim"),
+        ("strength", "claim"),
+        ("claim_scope", "claim"),
+        ("interval_scope", "interval"),
+        ("interval", "interval"),
+        ("region", region_role),
+        ("context", method_role),
+    ):
+        value = request[name]
+        if isinstance(value, dict):
+            for key, cell in value.items():
+                if key not in {"source", "method_source"} and cell is not None:
+                    fields[f"{name}.{key}"] = (cell, "claim" if key == "purpose" else role)
+        elif value is not None:
+            fields[name] = (value, role)
+    return fields
+
+
 def _record(data: dict[str, Any], dossier: dict[str, Any]) -> dict[str, Any]:
-    if (
-        set(data) != INPUT_FIELDS
-        or data["schema_version"] != "medical_numeric_input_review_input_v1"
+    if set(data) != INPUT_FIELDS or data["schema_version"] not in (
+        "medical_numeric_input_review_input_v1",
+        CLAIM_INPUT,
     ):
         raise ValueError("Unsupported numeric source-review contract fields.")
-    results = [r for r in dossier["arithmetic_results"] if r["result_id"] == data["result_id"]]
+    is_claim = data["schema_version"] == CLAIM_INPUT
+    table = "claim_interval_results" if is_claim else "arithmetic_results"
+    results = [r for r in dossier.get(table, []) if r["result_id"] == data["result_id"]]
     if len(results) != 1:
         raise ValueError("Numeric input review requires one exact executed result.")
     result = results[0]
@@ -77,7 +114,13 @@ def _record(data: dict[str, Any], dossier: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("Numeric source review requires a timezone-qualified timestamp.")
     if data["source_bytes_reviewed"] is not True or data["source_semantics_reviewed"] is not True:
         raise ValueError("Numeric source-semantic review requires explicit operator attestation.")
-    expected = required_input_fields(result["request"])
+    field_roles = required_claim_fields(result) if is_claim else {}
+    expected = (
+        {k: v[0] for k, v in field_roles.items()}
+        if is_claim
+        else required_input_fields(result["request"])
+    )
+    evidence_ids = result["evidence_ids"] if is_claim else result["request"]["evidence_ids"]
     bindings = data["field_bindings"]
     if not isinstance(bindings, list) or len(bindings) != len(expected):
         raise ValueError("Numeric field bindings must account for every input and assumption.")
@@ -94,11 +137,15 @@ def _record(data: dict[str, Any], dossier: dict[str, Any]) -> dict[str, Any]:
         ):
             raise ValueError("Numeric field binding differs from the exact executed input.")
         seen.add(field)
+        if is_claim and not any(
+            a["role"] == field_roles[field][1] and a["evidence_id"] == binding["evidence_id"]
+            for a in result["anchors"]
+        ):
+            raise ValueError("Interval field binding requires the cited source for its role.")
         evidence = [
             e
             for e in dossier["bundle"]["evidence"]
-            if e["evidence_id"] == binding["evidence_id"]
-            and e["evidence_id"] in result["request"]["evidence_ids"]
+            if e["evidence_id"] == binding["evidence_id"] and e["evidence_id"] in evidence_ids
         ]
         if len(evidence) != 1:
             raise ValueError("Numeric source binding requires declared result evidence.")
@@ -116,9 +163,9 @@ def _record(data: dict[str, Any], dossier: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("Numeric source hash/locator/interpretation binding does not match.")
     record = {
         **copy.deepcopy(data),
-        "schema_version": "medical_numeric_input_review_v1",
+        "schema_version": CLAIM_REVIEW if is_claim else "medical_numeric_input_review_v1",
         "result_sha256": content_hash(result),
-        "request_sha256": result["request_sha256"],
+        "request_sha256": content_hash(result["request"]) if is_claim else result["request_sha256"],
         "bundle_sha256": content_hash(dossier["bundle"]),
         "source_run_reference": str(dossier["run_root"].relative_to(dossier["repo_root"])),
         "input_verification": "operator_attested_source_review",
@@ -134,7 +181,11 @@ def validate_input_review(repo: Path, record: dict[str, Any]) -> None:
     validate_record_identity(record, "input_review_id", "medicalinputreview")
     original = load_dossier(repo, Path(record["source_run_reference"]))
     data = {k: record[k] for k in INPUT_FIELDS}
-    data["schema_version"] = "medical_numeric_input_review_input_v1"
+    data["schema_version"] = (
+        CLAIM_INPUT
+        if record["schema_version"] == CLAIM_REVIEW
+        else "medical_numeric_input_review_input_v1"
+    )
     if _record(data, original) != record:
         raise ValueError("Numeric input-review source/authority contract changed.")
 
@@ -145,7 +196,10 @@ def load_input_reviews(repo: Path, dossier: dict[str, Any]) -> list[dict[str, An
         PRIVATE_SOURCES / dossier["bundle"]["study_id"] / "numeric_input_reviews",
         PRIVATE_SOURCES,
     )
-    results = {r["result_id"] for r in dossier["arithmetic_results"]}
+    results = {
+        r["result_id"]
+        for r in [*dossier["arithmetic_results"], *dossier.get("claim_interval_results", [])]
+    }
     records = []
     for path in sorted(root.glob("medicalinputreview_*.json")):
         record = read_json(private_path(repo, path, PRIVATE_SOURCES))

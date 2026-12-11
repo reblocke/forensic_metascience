@@ -716,19 +716,31 @@ def test_claim_interval_html_pdf(workspace):
     repo, *_ = workspace
     source = interval_run(workspace)
     (repo / "notebooks").mkdir()
-    shutil.copy(Path(__file__).resolve().parents[2] / "notebooks/medical_manuscript_review.qmd",
-                repo / "notebooks")
+    shutil.copy(
+        Path(__file__).resolve().parents[2] / "notebooks/medical_manuscript_review.qmd",
+        repo / "notebooks",
+    )
     output = render_review(repo, source, html=True, pdf=True)
     model = json.loads((output / "processed/medical_review/report_model.json").read_text())
     root = output / "reports/medical_review"
     html = (root / "review.html").read_text()
     pdf = PdfReader(root / "review.pdf")
     text = " ".join(" ".join(page.extract_text() or "" for page in pdf.pages).split())
-    for excerpt in ("Claim and confidence interval", "Clinical threshold", "Lower limit",
-                    "Upper limit", "pending", "coverage remains unavailable", "Open original source"):
+    for excerpt in (
+        "Claim and confidence interval",
+        "Clinical threshold",
+        "Lower limit",
+        "Upper limit",
+        "pending",
+        "coverage remains unavailable",
+        "Open original source",
+    ):
         assert excerpt in html and excerpt in text
     href = model["source_navigation"]["documents"][0]["href"]
     assert f'href="{href}"' in html
-    assert any(href == str(annotation.get_object().get("/A", {}).get("/URI", ""))
-               for page in pdf.pages for annotation in page.get("/Annots", []))
+    assert any(
+        href == str(annotation.get_object().get("/A", {}).get("/URI", ""))
+        for page in pdf.pages
+        for annotation in page.get("/Annots", [])
+    )
     assert load_dossier(repo, output)["claim_interval_results"] == model["claim_interval_results"]

@@ -1,10 +1,9 @@
 """Synthetic verification run exercising the ordinary import and verification paths."""
 
-from support.claim_interval_fixtures import attach_claim_fixture
-from support.medical_review_fixtures import write_json
-
 from research_project.medical_review.audit import verify_review
 from research_project.medical_review.importer import import_reviewer
+from support.claim_interval_fixtures import attach_claim_fixture
+from support.medical_review_fixtures import write_json
 
 
 def interval_run(workspace, **kwargs):
