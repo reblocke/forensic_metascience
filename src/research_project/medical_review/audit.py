@@ -7,6 +7,7 @@ import fcntl
 import hashlib
 import json
 import re
+import uuid
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -218,6 +219,32 @@ def load_dossier(repo_root: Path, run_path: Path, *, _depth: int = 0) -> dict[st
         if settings.get("record_references_unique") is True:
             arithmetic_references = _unique_records(arithmetic_references, "result_id")
             method_references = _unique_records(method_references, "handoff_id")
+        if "claim_interval_rule_sha256" in settings:
+            from research_project.medical_review.claim_interval_records import (
+                PROJECTION_CODE,
+                PROJECTION_FILE,
+                read_claim_results,
+                restore_projection,
+            )
+
+            raw_input = recorded_artifact(
+                repo, run, manifest, "generated/medical_review/raw/verification_input.json"
+            ).read_bytes()
+            if hashlib.sha256(raw_input).hexdigest() != settings["raw_sha256"]:
+                raise ValueError("Claim interval verification input digest changed.")
+            claims = parse_json(raw_input)["claim_intervals"]
+            rows = read_claim_results(
+                repo, run, manifest, claims, dossier, settings["claim_interval_rule_sha256"]
+            )
+            dossier = restore_projection(
+                dossier,
+                rows,
+                run,
+                read_json(recorded_artifact(repo, run, manifest, PROJECTION_FILE)),
+                digest=settings["claim_interval_projection_sha256"],
+                code=recorded_artifact(repo, run, manifest, PROJECTION_CODE).read_bytes(),
+                code_sha256=settings["claim_interval_projection_code_sha256"],
+            )
         return {
             **dossier,
             "run_root": run,
@@ -364,6 +391,8 @@ def _proposal_reference(dossier: dict[str, Any], proposal_id: str) -> str:
     references = dossier.get("proposal_run_references", {})
     if proposal_id in references:
         return references[proposal_id]
+    if proposal_id in dossier.get("claim_proposal_references", {}):
+        return dossier["claim_proposal_references"][proposal_id]
     return str(dossier["proposal_run_root"].relative_to(dossier["repo_root"]))
 
 
@@ -420,6 +449,10 @@ def _combined_dossier(dossiers: list[dict[str, Any]], repo: Path) -> dict[str, A
             ]
         },
     }
+    if any("claim_interval_results" in d for d in dossiers):
+        combined["claim_interval_results"] = _unique_records(
+            [r for d in dossiers for r in d.get("claim_interval_results", [])], "result_id"
+        )
     readings = [d["reading_execution"] for d in dossiers if d.get("reading_execution")]
     if readings:
         combined["reading_execution"] = {"contributing_readings": readings}
@@ -552,8 +585,16 @@ def verify_review(repo_root: Path, source_run: Path, input_path: Path) -> Path:
     fields = {"schema_version", "counterevidence", "numeric_requests"}
     if isinstance(data, dict) and "method_handoffs" in data:
         fields.add("method_handoffs")
+    has_intervals = (
+        isinstance(data, dict) and data.get("schema_version") == "medical_verification_input_v2"
+    )
+    if has_intervals:
+        fields.add("claim_intervals")
     _exact(data, fields, "verification input")
-    if data["schema_version"] != "medical_verification_input_v1":
+    if data["schema_version"] not in (
+        "medical_verification_input_v1",
+        "medical_verification_input_v2",
+    ):
         raise ValueError("Unsupported verification input schema.")
     if not isinstance(data["counterevidence"], list) or not isinstance(
         data["numeric_requests"], list
@@ -584,7 +625,19 @@ def verify_review(repo_root: Path, source_run: Path, input_path: Path) -> Path:
     handoffs = [build_method_handoff(repo, dossier, row) for row in requests]
     if len({r["handoff_id"] for r in handoffs}) != len(handoffs):
         raise ValueError("Duplicate numerical handoff in verification pass.")
-    for value in (records, arithmetic, handoffs):
+    interval_rows, snapshot, interval_run_id = [], None, None
+    if has_intervals:
+        from research_project.medical_review.claim_interval_records import (
+            assess_claims,
+            snapshot_projection,
+        )
+
+        interval_rows = assess_claims(data["claim_intervals"], dossier)
+        # Validate the optional original proposal reference before starting a derived run.
+        interval_run_id = "medical-verification-" + uuid.uuid4().hex
+        interval_run = repo / PRIVATE_RUNS / dossier["bundle"]["study_id"] / interval_run_id
+        snapshot = snapshot_projection(dossier, interval_rows, interval_run)
+    for value in (records, arithmetic, handoffs, interval_rows, snapshot):
         if len(json.dumps(value, ensure_ascii=False, indent=2).encode()) > MAX_JSON_BYTES:
             raise ValueError(
                 "Verification artifacts exceed 20 MiB; explicit bounded splitting required."
@@ -593,6 +646,9 @@ def verify_review(repo_root: Path, source_run: Path, input_path: Path) -> Path:
     code_sources = {
         name: package / name for name in ("audit.py", "numeric.py", "method_handoffs.py")
     }
+    if has_intervals:
+        for name in ("claim_interval.py", "claim_interval_records.py", "records.py"):
+            code_sources[name] = package / name
     if handoffs:
         code_sources.update(
             {
@@ -601,6 +657,11 @@ def verify_review(repo_root: Path, source_run: Path, input_path: Path) -> Path:
             }
         )
     code_bytes = {name: source.read_bytes() for name, source in code_sources.items()}
+    if has_intervals and any(
+        r["rule_sha256"] != hashlib.sha256(code_bytes["claim_interval.py"]).hexdigest()
+        for r in interval_rows
+    ):
+        raise ValueError("Claim interval rule changed while computing verification.")
     code_hash = content_hash(
         {name: hashlib.sha256(raw_code).hexdigest() for name, raw_code in code_bytes.items()}
     )
@@ -617,6 +678,7 @@ def verify_review(repo_root: Path, source_run: Path, input_path: Path) -> Path:
         categories=["medical_review"],
         config_path=dossier["run_root"] / "processed/medical_review/bundle.json",
         input_paths=[path],
+        run_id=interval_run_id,
         settings={
             **binding,
             "medical_verification_key": content_hash(binding),
@@ -625,6 +687,24 @@ def verify_review(repo_root: Path, source_run: Path, input_path: Path) -> Path:
             "allow_web_search": False,
             "method_handoffs_requested": len(requests),
             "record_references_unique": True,
+            **(
+                {
+                    "claim_interval_results_sha256": content_hash(interval_rows),
+                    "claim_interval_dependency_sha256": {
+                        n: hashlib.sha256(code_bytes[n]).hexdigest()
+                        for n in ("numeric.py", "records.py")
+                    },
+                    "claim_interval_projection_sha256": content_hash(snapshot),
+                    "claim_interval_projection_code_sha256": hashlib.sha256(
+                        code_bytes["claim_interval_records.py"]
+                    ).hexdigest(),
+                    "claim_interval_rule_sha256": hashlib.sha256(
+                        code_bytes["claim_interval.py"]
+                    ).hexdigest(),
+                }
+                if has_intervals
+                else {}
+            ),
         },
     )
     try:
@@ -657,6 +737,11 @@ def verify_review(repo_root: Path, source_run: Path, input_path: Path) -> Path:
             ("verification", records),
             ("arithmetic_results", arithmetic),
             ("method_handoffs", handoffs),
+            *(
+                [("claim_interval_results", interval_rows), ("claim_interval_proposals", snapshot)]
+                if has_intervals
+                else []
+            ),
         ]:
             artifact = run / f"processed/medical_review/{name}.json"
             write_json(artifact, value)

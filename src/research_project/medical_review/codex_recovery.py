@@ -10,6 +10,8 @@ from research_project.medical_review.audit import recorded_artifact, validate_ru
 from research_project.medical_review.bundle import validate_bundle
 from research_project.medical_review.codex_citations import normalize_citations
 from research_project.medical_review.codex_generation import (
+    GENERATION_SCHEMA,
+    bound_generation,
     derived_payload,
     observed_metadata,
     reading_proposals,
@@ -140,7 +142,16 @@ def _parent(repo, run):
         or parse_json(messages[-1].encode()) != envelope
     ):
         raise ValueError("Recovery requires a completed stream matching the saved generation.")
-    validate_generation(repo, envelope, bundle, packet, version=2)
+    schema = read_json(artifact("generated/medical_review/output_schema.json"))
+    validate_generation(
+        repo,
+        envelope,
+        bundle,
+        packet,
+        version=2,
+        expected_generation=bound_generation(schema, dependencies),
+        registered_schema=schema,
+    )
     return manifest, bundle, packet, envelope, raw, observed_metadata(events_path)
 
 
@@ -217,12 +228,50 @@ def load_recovery_layer(repo, run, manifest, *, depth=0):
         != expected
     ):
         raise ValueError("Recovery scoped proposals or citation spans changed.")
+    dossier = {**dossier, "proposals": expected, "proposal_run_root": run}
+    if envelope["schema_version"] == GENERATION_SCHEMA:
+        from research_project.medical_review.claim_interval_records import (
+            PROJECTION_CODE,
+            PROJECTION_FILE,
+            restore_projection,
+        )
+
+        rows = _recovered_claims(repo, parent, parent_manifest, envelope, dossier)
+        retained = read_json(
+            recorded_artifact(
+                repo, run, manifest, "processed/medical_review/claim_interval_results.json"
+            )
+        )
+        if retained != rows:
+            raise ValueError("Recovered claim intervals differ from the original generation.")
+        snapshot = read_json(recorded_artifact(repo, run, manifest, PROJECTION_FILE))
+        origin = parent if parent_manifest["status"] == "completed" else run
+        if origin == parent:
+            attempt = read_json(
+                recorded_artifact(
+                    repo, parent, parent_manifest, "generated/medical_review/attempt_result.json"
+                )
+            )
+            if snapshot != read_json(
+                recorded_artifact(repo, parent, parent_manifest, PROJECTION_FILE)
+            ) or (content_hash(snapshot) != attempt["claim_interval_projection_sha256"]):
+                raise ValueError("Recovered claim proposals differ from the original generation.")
+        dossier = restore_projection(
+            dossier,
+            rows,
+            origin,
+            snapshot,
+            digest=lineage["claim_interval_projection_sha256"],
+            code=recorded_artifact(repo, parent, parent_manifest, PROJECTION_CODE).read_bytes(),
+            code_sha256=parent_manifest["effective_settings"][
+                "claim_interval_projection_code_sha256"
+            ],
+            envelope=envelope,
+        )
     return {
         **dossier,
         "run_root": run,
         "manifest": manifest,
-        "proposal_run_root": run,
-        "proposals": expected,
         "lineage": [*dossier["lineage"], str(parent.relative_to(repo)), str(run.relative_to(repo))],
         "reading_execution": {
             "operation": "offline_recovery",
@@ -239,6 +288,29 @@ def load_recovery_layer(repo, run, manifest, *, depth=0):
             "original_reviewer_executed": False,
         },
     }
+
+
+def _recovered_claims(repo, parent, manifest, envelope, dossier):
+    from research_project.medical_review.claim_interval_records import (
+        RESULT_FILE,
+        RULE_FILE,
+        assess_claims,
+        original_dependencies_match,
+        read_claim_results,
+        rule_bytes,
+    )
+
+    digest = manifest["effective_settings"]["claim_interval_rule_sha256"]
+    if RESULT_FILE in {a["path"] for a in manifest["artifacts"]}:
+        return read_claim_results(
+            repo, parent, manifest, envelope["claim_intervals"], dossier, digest
+        )
+    # A completed stream may survive an import failure before interval comparison.
+    archive = recorded_artifact(repo, parent, manifest, RULE_FILE).read_bytes()
+    same_deps = original_dependencies_match(repo, parent, manifest)
+    if not same_deps or hashlib.sha256(archive).hexdigest() != digest or rule_bytes() != archive:
+        raise ValueError("Cannot assess a recovered generation with a different interval rule.")
+    return assess_claims(envelope["claim_intervals"], dossier)
 
 
 def import_codex(repo_root: Path, from_run: Path) -> Path:
@@ -277,15 +349,33 @@ def import_codex(repo_root: Path, from_run: Path) -> Path:
                 raise ValueError("Immutable recovery input changed.")
         else:
             write_json(path, value)
-    imported = import_reviewer(
-        repo,
-        inputs / "bundle.json",
-        inputs / "reviewer.json",
-        _recovery_plan=(
-            recorded_artifact(repo, parent, manifest, "processed/medical_review/review_plan.json"),
-            manifest["effective_settings"]["plan_sha256"],
-        ),
-    )
+    if envelope["schema_version"] == GENERATION_SCHEMA and manifest["status"] == "completed":
+        # Keep the original proposal run IDs and their immutable operator-review bindings.
+        from research_project.medical_review.audit import load_dossier
+
+        original = load_dossier(repo, parent)
+        attempt = read_json(
+            recorded_artifact(
+                repo, parent, manifest, "generated/medical_review/attempt_result.json"
+            )
+        )
+        imported = private_path(repo, Path(attempt["import_run_reference"]), PRIVATE_RUNS)
+        if original["review_plan"] != read_json(
+            recorded_artifact(repo, parent, manifest, "processed/medical_review/review_plan.json")
+        ):
+            raise ValueError("Original completed reading plan differs from its frozen request.")
+    else:
+        imported = import_reviewer(
+            repo,
+            inputs / "bundle.json",
+            inputs / "reviewer.json",
+            _recovery_plan=(
+                recorded_artifact(
+                    repo, parent, manifest, "processed/medical_review/review_plan.json"
+                ),
+                manifest["effective_settings"]["plan_sha256"],
+            ),
+        )
     run, manifest_path = create_run(
         repo_root=repo,
         output_root=output,
@@ -318,7 +408,54 @@ def import_codex(repo_root: Path, from_run: Path) -> Path:
             runtime=runtime,
             version=2,
         )
+        interval_artifacts = []
+        if envelope["schema_version"] == GENERATION_SCHEMA:
+            from research_project.medical_review.claim_interval_records import (
+                PROJECTION_FILE,
+                RESULT_FILE,
+                projection_bytes,
+                snapshot_projection,
+            )
+
+            plan = read_json(
+                recorded_artifact(
+                    repo, parent, manifest, "processed/medical_review/review_plan.json"
+                )
+            )
+            rows = _recovered_claims(
+                repo, parent, manifest, envelope, {"bundle": bundle, "review_plan": plan}
+            )
+            if manifest["status"] == "completed":
+                snapshot = read_json(recorded_artifact(repo, parent, manifest, PROJECTION_FILE))
+            else:
+                if (
+                    hashlib.sha256(projection_bytes()).hexdigest()
+                    != manifest["effective_settings"]["claim_interval_projection_code_sha256"]
+                ):
+                    raise ValueError(
+                        "Recovered proposal projection requires its original implementation."
+                    )
+                context = read_json(
+                    recorded_artifact(
+                        repo, parent, manifest, "processed/medical_review/study_context.json"
+                    )
+                )
+                snapshot = snapshot_projection(
+                    {
+                        "repo_root": repo,
+                        "bundle": bundle,
+                        "study_context": context,
+                        "review_plan": plan,
+                        "proposals": proposals,
+                    },
+                    rows,
+                    run,
+                    envelope=envelope,
+                )
+            lineage["claim_interval_projection_sha256"] = content_hash(snapshot)
+            interval_artifacts.extend([(RESULT_FILE, rows), (PROJECTION_FILE, snapshot)])
         for name, value in [
+            *interval_artifacts,
             ("generated/medical_review/recovery_lineage.json", lineage),
             ("processed/medical_review/proposals.json", proposals),
         ]:

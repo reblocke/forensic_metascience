@@ -25,6 +25,8 @@ from research_project.medical_review.codex_backend import (
 )
 from research_project.medical_review.codex_citations import normalize_citations
 from research_project.medical_review.codex_generation import (
+    GENERATION_SCHEMA,
+    bound_generation,
     derived_payload,
     observed_metadata,
     output_schema,
@@ -91,7 +93,17 @@ def load_reading_layer(repo, run, manifest, result, dossier):
         )
     ):
         raise ValueError("Codex reading generation/import provenance changed.")
-    validate_generation(repo, envelope, bundle, packet, version=version)
+    schema = read_json(artifact("generated/medical_review/output_schema.json"))
+    generation = bound_generation(schema, request["dependencies"])
+    validate_generation(
+        repo,
+        envelope,
+        bundle,
+        packet,
+        version=version,
+        expected_generation=generation,
+        registered_schema=schema,
+    )
     if (
         version == 2
         and lineage.get("citation_transform")
@@ -116,10 +128,35 @@ def load_reading_layer(repo, run, manifest, result, dossier):
     )
     if read_json(artifact("processed/medical_review/proposals.json")) != expected:
         raise ValueError("Codex scoped proposal layer changed.")
+    dossier = {**dossier, "proposals": expected, "proposal_run_root": run}
+    if generation == GENERATION_SCHEMA:
+        from research_project.medical_review.claim_interval_records import (
+            PROJECTION_CODE,
+            PROJECTION_FILE,
+            read_claim_results,
+            restore_projection,
+        )
+
+        rows = read_claim_results(
+            repo,
+            run,
+            manifest,
+            envelope["claim_intervals"],
+            dossier,
+            request["dependencies"]["claim_interval_rule_sha256"],
+        )
+        dossier = restore_projection(
+            dossier,
+            rows,
+            run,
+            read_json(artifact(PROJECTION_FILE)),
+            digest=result["claim_interval_projection_sha256"],
+            code=artifact(PROJECTION_CODE).read_bytes(),
+            code_sha256=request["dependencies"]["claim_interval_projection_code_sha256"],
+            envelope=envelope,
+        )
     return {
         **dossier,
-        "proposals": expected,
-        "proposal_run_root": run,
         "reading_execution": {
             k: lineage[k]
             for k in (
@@ -334,7 +371,28 @@ def run_codex_review(
             raise ValueError("Declared Codex source-byte limit exceeded.")
     except ValueError as error:
         reason = str(error)
+    from research_project.medical_review.claim_interval_records import (
+        PROJECTION_CODE,
+        PROJECTION_FILE,
+        RULE_FILE,
+        projection_bytes,
+        register_claim_results,
+        rule_bytes,
+        rule_dependencies,
+        snapshot_projection,
+    )
+
+    schema = output_schema(repo)
+    archived_rule = rule_bytes()
+    archived_deps = rule_dependencies()
+    projection_code = projection_bytes()
     dependencies = {
+        "generation_schema_sha256": content_hash(schema),
+        "claim_interval_dependency_sha256": {
+            n: hashlib.sha256(v).hexdigest() for n, v in archived_deps.items()
+        },
+        "claim_interval_rule_sha256": hashlib.sha256(archived_rule).hexdigest(),
+        "claim_interval_projection_code_sha256": hashlib.sha256(projection_code).hexdigest(),
         "bundle_sha256": digest,
         "context_sha256": content_hash(context),
         "plan_sha256": content_hash(plan),
@@ -424,6 +482,7 @@ def run_codex_review(
             "provider_fallbacks": [],
         },
     )
+    rows, snapshot = None, None
     try:
         for name, value in [("bundle", bundle), ("study_context", context), ("review_plan", plan)]:
             write_json(run / f"processed/medical_review/{name}.json", value)
@@ -445,14 +504,20 @@ def run_codex_review(
                     execution_policy_sha256=dependencies["policy_sha256"],
                 )
                 write_json(generated / "qualification.json", qualification)
-                write_json(generated / "output_schema.json", output_schema(repo))
+                write_json(generated / "output_schema.json", schema)
+                archive = run / RULE_FILE
+                archive.parent.mkdir(parents=True)
+                archive.write_bytes(archived_rule)
+                for name, raw in archived_deps.items():
+                    (archive.parent / name).write_bytes(raw)
+                (run / PROJECTION_CODE).write_bytes(projection_code)
                 runtime = {**runtime, "model_calls": None}
                 _launch(
                     preparation["raw"],
                     private_path(repo, qualification_path, PRIVATE_SOURCES).parent
                     / "catalogue.json",
                     generated,
-                    output_schema(repo),
+                    schema,
                     limits,
                     lock_fd,
                     executable=qualification["runtime"]["executable_path"],
@@ -464,11 +529,33 @@ def run_codex_review(
                     raise ValueError("Codex generation exceeds its final JSON byte limit.")
                 envelope_bytes = (generated / "raw/generation.json").read_bytes()
                 envelope = parse_json(envelope_bytes)
-                validate_generation(repo, envelope, bundle, preparation["packet"], version=2)
+                generation = bound_generation(schema, dependencies)
+                validate_generation(
+                    repo,
+                    envelope,
+                    bundle,
+                    preparation["packet"],
+                    version=2,
+                    expected_generation=generation,
+                    registered_schema=schema,
+                )
                 if load_bundle(repo, bundle_path)[1] != digest:
                     raise ValueError("Codex source bundle changed during generation.")
                 validate_packet(repo, bundle_path)
                 validate_qualification(repo, qualification_path)
+                if generation == GENERATION_SCHEMA:
+                    rows = register_claim_results(
+                        run, envelope["claim_intervals"], {"bundle": bundle, "review_plan": plan}
+                    )
+                    if (
+                        rule_bytes() != archived_rule
+                        or rule_dependencies() != archived_deps
+                        or any(
+                            r["rule_sha256"] != dependencies["claim_interval_rule_sha256"]
+                            for r in rows
+                        )
+                    ):
+                        raise ValueError("Claim interval rule changed during execution.")
                 payload = derived_payload(envelope, version=2)
                 incoming = private_path(
                     repo,
@@ -485,19 +572,33 @@ def run_codex_review(
                     write_json(incoming, payload)
                 imported = import_reviewer(repo, bundle_path, incoming, profiles=profiles)
                 originals = read_json(imported / "processed/medical_review/proposals.json")
-                write_json(
-                    run / "processed/medical_review/proposals.json",
-                    reading_proposals(
-                        originals,
-                        envelope,
-                        bundle,
-                        preparation["packet"],
-                        envelope_sha256=hashlib.sha256(envelope_bytes).hexdigest(),
-                        packet_sha256=dependencies["packet_sha256"],
-                        runtime=runtime,
-                        version=2,
-                    ),
+                proposals = reading_proposals(
+                    originals,
+                    envelope,
+                    bundle,
+                    preparation["packet"],
+                    envelope_sha256=hashlib.sha256(envelope_bytes).hexdigest(),
+                    packet_sha256=dependencies["packet_sha256"],
+                    runtime=runtime,
+                    version=2,
                 )
+                write_json(run / "processed/medical_review/proposals.json", proposals)
+                if rows is not None:
+                    snapshot = snapshot_projection(
+                        {
+                            "repo_root": repo,
+                            "study_context": context,
+                            "bundle": bundle,
+                            "review_plan": plan,
+                            "proposals": proposals,
+                        },
+                        rows,
+                        run,
+                        envelope=envelope,
+                    )
+                    if projection_bytes() != projection_code:
+                        raise ValueError("Claim interval projection code changed during execution.")
+                    write_json(run / PROJECTION_FILE, snapshot)
                 write_json(
                     generated / "reading_lineage.json",
                     {
@@ -556,6 +657,12 @@ def run_codex_review(
         "duration_seconds": time.monotonic() - started,
         "limits": limits,
         "coverage_available": False,
+        **({"claim_interval_results_sha256": content_hash(rows)} if rows is not None else {}),
+        **(
+            {"claim_interval_projection_sha256": content_hash(snapshot)}
+            if snapshot is not None
+            else {}
+        ),
         "live_isolation_status": "qualified" if qualification else "unqualified_no_backend_started",
         "import_run_id": imported.name if imported else None,
         "import_run_reference": imported.relative_to(repo).as_posix() if imported else None,

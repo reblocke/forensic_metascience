@@ -114,7 +114,8 @@ def test_synthetic_generation_scope_lineage_and_reports_without_rewriting_import
 def test_empty_findings_still_incomplete(workspace, monkeypatch):
     _, _, _, _, upstream = workspace
     empty = {
-        "schema_version": "medical_codex_generation_v1",
+        "schema_version": "medical_codex_generation_v2",
+        "claim_intervals": [],
         "review": {**upstream, "findings": []},
         "associations": [],
     }
@@ -128,7 +129,8 @@ def test_empty_findings_still_incomplete(workspace, monkeypatch):
 def test_forged_human_or_official_fields_fail_and_failed_resume_is_refused(workspace, monkeypatch):
     _, _, _, _, upstream = workspace
     forged = {
-        "schema_version": "medical_codex_generation_v1",
+        "schema_version": "medical_codex_generation_v2",
+        "claim_intervals": [],
         "review": upstream,
         "associations": [],
         "human_disposition": "confirmed_concern",

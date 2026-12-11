@@ -12,18 +12,19 @@ from research_project.medical_review.codex_citations import normalize_citations,
 from research_project.medical_review.importer import validate_upstream
 from research_project.medical_review.records import UPSTREAM_SCHEMA_HASH, content_hash, read_json
 
-GENERATION_SCHEMA = "medical_codex_generation_v1"
+LEGACY_GENERATION = "medical_codex_generation_v1"
+GENERATION_SCHEMA = "medical_codex_generation_v2"
 
 
-def output_schema(repo: Path) -> dict[str, Any]:
+def output_schema(repo: Path, generation: str = GENERATION_SCHEMA) -> dict[str, Any]:
     """Reuse the exact pinned output vocabulary; no human or qualified-result fields."""
     upstream = read_json(repo / "config/medical_review/upstream/reviewer_output.schema.json")
     review = {k: v for k, v in upstream.items() if k not in {"$schema", "$id", "$defs"}}
-    return {
+    schema = {
         "type": "object",
         "additionalProperties": False,
         "properties": {
-            "schema_version": {"type": "string", "enum": [GENERATION_SCHEMA]},
+            "schema_version": {"type": "string", "enum": [generation]},
             "review": review,
             "associations": {
                 "type": "array",
@@ -44,6 +45,28 @@ def output_schema(repo: Path) -> dict[str, Any]:
         "$defs": upstream.get("$defs", {}),
     }
 
+    if generation == GENERATION_SCHEMA:
+        from research_project.medical_review.claim_interval import claim_schema
+
+        schema["properties"]["claim_intervals"] = {"type": "array", "items": claim_schema()}
+        schema["required"].append("claim_intervals")
+    elif generation != LEGACY_GENERATION:
+        raise ValueError("Unsupported Codex generation schema.")
+    return schema
+
+
+def bound_generation(schema, dependencies):
+    """Identify the registered generation schema independently of citation transformation."""
+    expected = dependencies.get("generation_schema_sha256")
+    if expected is not None and expected != content_hash(schema):
+        raise ValueError("Registered generation schema differs from the requested schema digest.")
+    for name in (LEGACY_GENERATION, GENERATION_SCHEMA):
+        if schema.get("properties", {}).get("schema_version", {}).get("enum") == [name]:
+            if name == GENERATION_SCHEMA and expected is None:
+                break
+            return name
+    raise ValueError("Unsupported registered generation schema.")
+
 
 def validate_generation(
     repo: Path,
@@ -52,11 +75,17 @@ def validate_generation(
     packet: dict[str, Any],
     *,
     version: int = 1,
+    expected_generation: str | None = None,
+    registered_schema: dict | None = None,
 ) -> None:
+    generation = envelope.get("schema_version") if isinstance(envelope, dict) else None
+    fields = {"schema_version", "review", "associations"}
+    if generation == GENERATION_SCHEMA:
+        fields.add("claim_intervals")
     if (
-        not isinstance(envelope, dict)
-        or set(envelope) != {"schema_version", "review", "associations"}
-        or envelope["schema_version"] != GENERATION_SCHEMA
+        generation not in (GENERATION_SCHEMA, LEGACY_GENERATION)
+        or (expected_generation is not None and generation != expected_generation)
+        or set(envelope) != fields
     ):
         raise ValueError("Unsupported Codex generation envelope; authority fields refused.")
     review = envelope["review"]
@@ -124,6 +153,62 @@ def validate_generation(
             if source is not None and not set(source["report_ids"]).intersection(allowed_reports):
                 raise ValueError("Codex citation refers to a different study/comparison scope.")
             # Inexact, unknown or ambiguous anchors remain explicit unresolved proposals.
+
+    if generation == GENERATION_SCHEMA:
+        from research_project.medical_review.claim_interval import validate_claim
+        from research_project.medical_review.claim_interval_records import validate_claim_list
+
+        claims = validate_claim_list(envelope["claim_intervals"])
+        units = {u["evidence_id"] for s in packet["sources"] for u in s["units"]}
+        submitted = set()
+        schema = (
+            registered_schema["properties"]["claim_intervals"]["items"]
+            if registered_schema
+            else None
+        )
+        for claim in claims:
+            validate_claim(claim, schema)
+            fid = claim.get("finding_id")
+            scope = (claim.get("study_id"), claim.get("comparison_id"), "inference.claim_interval")
+            if scope not in scopes:
+                raise ValueError(
+                    "Claim interval references a check outside the prepared packet scope."
+                )
+            if fid is not None and (
+                fid not in findings
+                or findings[fid]["claim_text"] != claim.get("claim")
+                or not any(
+                    a["finding_id"] == fid
+                    and (a["study_id"], a["comparison_id"]) == scope[:2]
+                    and scope[2] in a["check_ids"]
+                    for a in associations
+                )
+            ):
+                raise ValueError(
+                    "Claim interval finding identity, text or association scope differs."
+                )
+            if fid is not None:
+                submitted.add((fid, *scope[:2]))
+            # Never admit evidence from the larger private bundle outside the bounded packet.
+            refs = (
+                claim.get("claim_source"),
+                (claim.get("interval") or {}).get("source"),
+                (claim.get("region") or {}).get("source"),
+                (claim.get("context") or {}).get("method_source"),
+            )
+            for ref in refs:
+                if ref is not None and (
+                    not isinstance(ref, dict) or ref.get("evidence_id") not in units
+                ):
+                    raise ValueError("Claim interval evidence is outside the prepared packet.")
+
+        needed = {
+            (a["finding_id"], a["study_id"], a["comparison_id"])
+            for a in associations
+            if "inference.claim_interval" in a["check_ids"]
+        }
+        if needed != submitted:
+            raise ValueError("Each claim interval finding requires its own scoped extraction.")
 
 
 def derived_payload(envelope: dict[str, Any], *, version: int = 1) -> dict[str, Any]:

@@ -73,7 +73,8 @@ def prepared_fixture(workspace, monkeypatch, *, comparisons=False):
         repo / "data/private/medical_reviews/synthetic/authorizations/codex.json", auth
     )
     envelope = {
-        "schema_version": "medical_codex_generation_v1",
+        "schema_version": "medical_codex_generation_v2",
+        "claim_intervals": [],
         "review": copy.deepcopy(upstream),
         "associations": [],
     }
