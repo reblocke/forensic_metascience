@@ -301,7 +301,10 @@ boundary. Use the original decimal displays, including trailing zeros.
 A rounded limit whose possible values straddle the decision boundary
 leaves the classification unresolved. Report prespecified, sourced,
 illustrative and missing thresholds separately. A sample-size alternative
-does not establish clinical importance.
+does not establish clinical importance. A claim can supply its own numerical
+bound when the quoted units, direction and wording match. For example,
+“more than a 10% reduction in risk” implies RR < 0.90. That claim supplies
+neither an absolute risk difference nor a clinical importance threshold.
 
 Use the reported confidence level and method. For example, conventional
 equivalence testing with two one-sided tests at alpha 0.05 can use a

@@ -235,3 +235,17 @@ def test_interval_source_review_requires_role_specific_fields_and_keeps_concern_
     assert "operator" in model["rendered_markdown"]
     with pytest.raises(ValueError, match="write-once"):
         record_input_review(repo, run, data)
+
+
+def test_claim_supplies_the_attestation_source_for_its_own_magnitude():
+    from support.claim_interval_fixtures import claim_fixture
+
+    from research_project.medical_review.numeric_inputs import required_claim_fields
+
+    request, _, _ = claim_fixture(
+        claim="The reduction was at least 3 percentage points.",
+        kind="quantitative_benefit",
+        provenance="stated_value",
+    )
+    fields = required_claim_fields({"request": request})
+    assert fields["region.lower"] == ("3", "claim")

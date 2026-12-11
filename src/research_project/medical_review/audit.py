@@ -628,6 +628,7 @@ def verify_review(repo_root: Path, source_run: Path, input_path: Path) -> Path:
     interval_rows, snapshot, interval_run_id = [], None, None
     if has_intervals:
         from research_project.medical_review.claim_interval_records import (
+            RULE_DEPENDENCIES,
             assess_claims,
             snapshot_projection,
         )
@@ -647,7 +648,7 @@ def verify_review(repo_root: Path, source_run: Path, input_path: Path) -> Path:
         name: package / name for name in ("audit.py", "numeric.py", "method_handoffs.py")
     }
     if has_intervals:
-        for name in ("claim_interval.py", "claim_interval_records.py", "records.py"):
+        for name in ("claim_interval.py", "claim_interval_records.py", *RULE_DEPENDENCIES):
             code_sources[name] = package / name
     if handoffs:
         code_sources.update(
@@ -691,8 +692,7 @@ def verify_review(repo_root: Path, source_run: Path, input_path: Path) -> Path:
                 {
                     "claim_interval_results_sha256": content_hash(interval_rows),
                     "claim_interval_dependency_sha256": {
-                        n: hashlib.sha256(code_bytes[n]).hexdigest()
-                        for n in ("numeric.py", "records.py")
+                        n: hashlib.sha256(code_bytes[n]).hexdigest() for n in RULE_DEPENDENCIES
                     },
                     "claim_interval_projection_sha256": content_hash(snapshot),
                     "claim_interval_projection_code_sha256": hashlib.sha256(

@@ -10,6 +10,23 @@ from research_project.medical_review.importer import import_reviewer
 from research_project.medical_review.records import read_json
 
 
+@pytest.mark.parametrize("reviewed", [False, True])
+def test_interval_claim_requires_reviewed_shared_report_mapping(reviewed):
+    from support.claim_interval_fixtures import claim_fixture
+
+    from research_project.medical_review.claim_interval import assess_claim
+
+    request, bundle, plan = claim_fixture()
+    bundle["studies"].append({"study_id": "second"})
+    bundle["reports"].append(
+        {"report_id": "shared", "study_ids": ["synthetic", "second"], "mapping_reviewed": reviewed}
+    )
+    bundle["documents"][0]["report_ids"].append("shared")
+    row = assess_claim(request, bundle, plan)
+    assert row["classification"] == ("not_established" if reviewed else "cannot_assess")
+    assert bool(row["anchors"]) == reviewed
+
+
 def test_empty_new_generation_replays_without_new_coverage(workspace, monkeypatch):
     repo, _, _, _, upstream = workspace
     envelope = {
@@ -127,17 +144,24 @@ def test_v1_generation_cannot_supply_interval_records_or_be_reinterpreted(worksp
         assert "claim_interval_results" not in load_dossier(repo, source)
 
 
-@pytest.mark.parametrize("drift", ["rule", "dependencies"])
+@pytest.mark.parametrize("drift", ["rule", "dependencies", "added_dependency"])
 def test_historical_rule_archive_does_not_execute_a_changed_rule(workspace, monkeypatch, drift):
     from support.claim_interval_review import interval_run
 
     from research_project.medical_review import claim_interval_records
 
+    current_dependencies = claim_interval_records.RULE_DEPENDENCIES
+    if drift == "added_dependency":
+        monkeypatch.setattr(
+            claim_interval_records, "RULE_DEPENDENCIES", ("numeric.py", "records.py")
+        )
     run = interval_run(workspace)
     repo = workspace[0]
     before = load_dossier(repo, run)["claim_interval_results"]
     if drift == "rule":
         monkeypatch.setattr(claim_interval_records, "rule_bytes", lambda: b"Different rule source")
+    elif drift == "added_dependency":
+        monkeypatch.setattr(claim_interval_records, "RULE_DEPENDENCIES", current_dependencies)
     else:
         changed = {
             **claim_interval_records.rule_dependencies(),

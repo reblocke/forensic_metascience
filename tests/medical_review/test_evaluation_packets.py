@@ -467,19 +467,31 @@ def test_streaming_caps_stop_source_growth_and_preserve_bounded_failed_attempt(
     assert staged_bytes <= packet_cap  # Failure occurs in the first packet.
 
 
-@pytest.mark.parametrize("location", ["evaluation", "sources", "nested", "execution"])
-def test_private_reference_record_cannot_be_mislabelled_as_analysis_output(workspace, location):
+@pytest.mark.parametrize(
+    ("location", "schema"),
+    [
+        ("evaluation", "medical_evaluation_reference_input_v1"),
+        ("sources", "medical_evaluation_reference_input_v1"),
+        ("nested", "medical_evaluation_reference_input_v1"),
+        ("sources", "medical_execution_attempt_v1"),
+        ("nested", "medical_verification_input_v2"),
+        ("nested", "medical_claim_interval_result_v1"),
+        ("nested", "medical_claim_interval_projection_v1"),
+        ("sources", "medical_claim_interval_proposal_v1"),
+        ("sources", "medical_claim_interval_input_review_v1"),
+        ("sources", "medical_claim_interval_input_review_input_v1"),
+    ],
+)
+def test_private_reference_record_cannot_be_mislabelled_as_analysis_output(
+    workspace, location, schema
+):
     repo, bundle_path, _, bundle, _ = workspace
     private = {
-        "schema_version": "medical_execution_attempt_v1"
-        if location == "execution"
-        else "medical_evaluation_reference_input_v1",
+        "schema_version": schema,
         "private_reference_answer": "PRIVATE-ANSWER-NEVER-A-REVIEWER-INPUT",
     }
     source = write_json(
-        bundle_path.parent
-        / ("sources" if location in {"nested", "execution"} else location)
-        / "mislabelled.json",
+        bundle_path.parent / ("sources" if location == "nested" else location) / "mislabelled.json",
         {"analysis": [private]} if location == "nested" else private,
     )
     doc = copy.deepcopy(bundle["documents"][0])

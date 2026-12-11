@@ -469,3 +469,126 @@ def test_overall_safety_gap_can_still_describe_one_observed_outcome():
     wording = result["suggested_wording"]
     assert "mortality" in wording and "-8 to 8" in wording
     assert "cannot establish overall safety" in wording
+
+
+@pytest.mark.parametrize(
+    ("claim", "kind", "scale", "bound", "closed", "expected"),
+    [
+        (
+            "The mortality reduction was at least 3 percentage points.",
+            "quantitative_benefit",
+            "risk_difference",
+            "3",
+            True,
+            YES,
+        ),
+        (
+            "The mortality reduction was at least 3%.",
+            "quantitative_benefit",
+            "risk_difference",
+            "3",
+            True,
+            GAP,
+        ),
+        (
+            "Mortality fell, and baseline risk differed by at least 3 percentage points.",
+            "quantitative_benefit",
+            "risk_difference",
+            "3",
+            True,
+            GAP,
+        ),
+        (
+            "The reduction was 5 percentage points at day 3.",
+            "quantitative_benefit",
+            "risk_difference",
+            "3",
+            True,
+            GAP,
+        ),
+        (
+            "The reduction was at least 3 percentage points.",
+            "important_benefit",
+            "risk_difference",
+            "3",
+            True,
+            GAP,
+        ),
+        (
+            "More than a 10% reduction in mortality.",
+            "quantitative_benefit",
+            "risk_ratio",
+            "0.90",
+            False,
+            YES,
+        ),
+        (
+            "At least a 10% reduction in mortality.",
+            "quantitative_benefit",
+            "risk_ratio",
+            "0.90",
+            False,
+            GAP,
+        ),
+        (
+            "More than a 10% reduction in mortality.",
+            "quantitative_benefit",
+            "odds_ratio",
+            "0.90",
+            False,
+            GAP,
+        ),
+        ("The RR was below 0.90.", "quantitative_benefit", "risk_ratio", "0.90", False, YES),
+        ("The RR was above 0.90.", "quantitative_benefit", "risk_ratio", "0.90", False, GAP),
+        (
+            "More than a 10% increase in mortality.",
+            "quantitative_harm",
+            "risk_ratio",
+            "1.10",
+            False,
+            YES,
+        ),
+        (
+            "No more than a 10% reduction in mortality.",
+            "quantitative_benefit",
+            "risk_ratio",
+            "0.90",
+            False,
+            GAP,
+        ),
+        (
+            "More than a 10% reduction in absolute risk.",
+            "quantitative_benefit",
+            "risk_ratio",
+            "0.90",
+            False,
+            GAP,
+        ),
+    ],
+)
+def test_claim_supplies_only_its_explicit_quantity_and_comparison(
+    claim, kind, scale, bound, closed, expected
+):
+    additive = scale == "risk_difference"
+    lower = additive or kind == "quantitative_harm"
+    effect = (
+        ("5", "4", "6")
+        if additive
+        else (("1.20", "1.12", "1.30") if lower else ("0.80", "0.72", "0.89"))
+    )
+    req, bundle, plan = claim_fixture(
+        *effect,
+        claim=claim,
+        kind=kind,
+        scale=scale,
+        units="percentage points" if additive else "ratio",
+        better="larger" if additive else "smaller",
+        provenance="stated_value",
+        lower=bound if lower else None,
+        upper=None if lower else bound,
+        closed=(closed if lower else False, False if lower else closed),
+    )
+    req["region"]["source"] = None
+    assert assess_claim(req, bundle, plan)["classification"] == expected
+    req["region"]["source"] = req["claim_source"]
+    assert assess_claim(req, bundle, plan)["classification"] == expected
