@@ -622,7 +622,7 @@
         "prediction_model"
       ],
       "reviewer": "statistical_interpretation",
-      "question": "For each definitive quantitative claim, quote the claim and interval and identify the study, comparison, population, outcome, horizon, estimand, analysis, units and benefit direction. Interpret both endpoints. Does every value support the stated direction, magnitude, importance, equivalence or harm exclusion? Also look for a precise interval that rules out an important effect the authors dismiss as inconclusive.",
+      "question": "For each definitive quantitative claim, quote the claim and interval and identify the study, comparison, population, outcome, horizon, estimand, analysis, units and benefit direction. Interpret both endpoints. Does every value support the stated direction, magnitude, importance, equivalence or harm exclusion? Also look for a precise interval that rules out an important effect the authors dismiss as inconclusive. When the output format includes claim_intervals, supply a row for each assessed proposition, including supported and indeterminate cases. Use a null finding_id when there is no matching finding.",
       "safeguard": "Use the reported confidence level, sidedness, method and justified bounds on the same scale. Cite the threshold, its rationale and when it was chosen. With no defensible clinical bound, describe the endpoints and leave importance unresolved. Separate estimates, possibilities and decisions from definitive claims. Check rounding, multiplicity and scope. One outcome cannot establish overall safety. Missing sources, an empty response and successful containment establish no study-wide clearance.",
       "required_source_role_groups": [
         [
@@ -915,7 +915,7 @@
       },
       {
         "path": "prompts/medical_review/inference.txt",
-        "sha256": "58d5e88d02e221bf804e0b3f4e5043fb56e0f34e02ff831dbddb1b6effc43e26",
+        "sha256": "e91b192b7b926f35027d7b034f2e5cb5c78a0486fc69083c402f4fabed58ec82",
         "origin": "FM-MED-01 Section 6 and repository statistical appraisal crosswalk v1 and issue #25 (McCaskey and Rainey, 2015)"
       },
       {

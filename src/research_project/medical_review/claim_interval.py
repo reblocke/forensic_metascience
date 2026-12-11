@@ -59,7 +59,10 @@ def claim_schema():
     text = {"type": "string"}
     nullable = {"type": ["string", "null"]}
     flag = {"type": "boolean"}
-    source = {"anyOf": [_obj(evidence_id=text, quote=text), {"type": "null"}]}
+    source = {
+        "anyOf": [_obj(evidence_id=text, quote=text), {"type": "null"}],
+        "description": "Use an exact excerpt from one permitted evidence unit, or null.",
+    }
     scope = _obj(
         **dict.fromkeys(
             (
@@ -78,6 +81,15 @@ def claim_schema():
             nullable,
         )
     )
+    for field, description in {
+        "measure": "Use a native measure from "
+        + ", ".join(sorted(ADDITIVE | RATIO | LOG_RATIO))
+        + " when it matches the source. Preserve unsupported measures for review.",
+        "contrast": "Name the subtracted groups or identify the numerator and denominator.",
+        "units": "Preserve reported units. Distinguish percentage points, percent and a ratio.",
+        "benefit_direction": "Use larger or smaller on the declared scale, or null when unclear.",
+    }.items():
+        scope["properties"][field] = {**nullable, "description": description}
     return _obj(
         finding_id=nullable,
         study_id=text,
@@ -99,7 +111,11 @@ def claim_schema():
             estimate=nullable,
             lower=nullable,
             upper=nullable,
-            precision=_one("rounded", "exact", "unknown"),
+            precision={
+                **_one("rounded", "exact", "unknown"),
+                "description": "Use displayed decimal strings. Exact requires a source "
+                "explicitly identifying unrounded endpoints.",
+            },
             type=_one(
                 "confidence",
                 "credible",
@@ -146,7 +162,11 @@ def claim_schema():
             ),
             formal=flag,
             alpha=nullable,
-            construction=nullable,
+            construction={
+                **nullable,
+                "description": "For a formal margin test, use equal_tailed "
+                "or one_sided only when the source establishes that construction.",
+            },
             margin_timing=_one("prespecified", "post_hoc", "unknown"),
             method_source=source,
         ),
