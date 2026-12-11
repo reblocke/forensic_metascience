@@ -365,7 +365,14 @@ def test_live_and_blinded_design_override_keep_bundle_protocol_stage(workspace):
     assert set(live["bundle"]["profile_ids"]) == {"clinical_trial", "protocol"}
     direct = live["packet"]["checks"]
     assert all(c["review_stage"] == "protocol" for c in direct)
-    assert all(c["question"].startswith("Assess the planned approach.") for c in direct)
+    assert all(
+        c["question"].startswith(
+            "For a protocol without results"
+            if c["check_id"] == "inference.claim_interval"
+            else "Assess the planned approach."
+        )
+        for c in direct
+    )
     assert "prediction.leakage" not in {c["check_id"] for c in direct}
     parent, plan = reference_run(workspace)
     assert all(r["review_stage"] == "protocol" for r in plan["cases"][0]["review_plan"]["checks"])

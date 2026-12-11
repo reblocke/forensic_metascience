@@ -158,6 +158,12 @@ def build_review_plan(
                     if scope_unresolved
                     else "Operator-selected profile scope."
                 )
+                protocol_result = protocol and rule["stage"] == "reported_results"
+                if protocol_result:
+                    applicability = "not_applicable"
+                    rationale = (
+                        "A protocol without observed results has no empirical interval to assess."
+                    )
                 if override:
                     used_overrides.add(override_key)
                     applicability, rationale = override["applicability"], override["rationale"]
@@ -181,7 +187,10 @@ def build_review_plan(
                         "execution": "not_requested",
                         "assessment": "cannot_verify" if gaps else "not_assessed",
                         "question": (
-                            "Assess the planned approach. " + rule["question"]
+                            "For a protocol without results this check is inapplicable. "
+                            + rule["question"]
+                            if protocol_result
+                            else "Assess the planned approach. " + rule["question"]
                             if protocol
                             else rule["question"]
                         ),

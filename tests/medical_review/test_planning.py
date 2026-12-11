@@ -296,7 +296,7 @@ def test_untyped_scope_with_only_an_unsupported_neighbor_gets_all_profiles(
     methods = [c for c in plan["checks"] if c["comparison_id"] == "methods"]
     untyped = [c for c in plan["checks"] if c["comparison_id"] != "methods"]
     assert len(methods) == 5 and all(c["check_id"].startswith("core.") for c in methods)
-    assert len(untyped) == 42 and all(c["applicability"] == "unknown" for c in untyped)
+    assert len(untyped) == 43 and all(c["applicability"] == "unknown" for c in untyped)
     assert plan["routing_status"] == "unresolved"
 
 
@@ -599,3 +599,46 @@ def test_specialist_interpretation_cannot_cite_another_study(workspace):
     }
     with pytest.raises(ValueError, match="scope|mapping"):
         build_study_context(bundle, fields)
+
+
+@pytest.mark.parametrize(
+    "design", ["clinical_trial", "observational_rwd", "prediction_model", "diagnostic_accuracy"]
+)
+def test_claim_interval_is_conditional_in_existing_inference_review(workspace, design):
+    repo, _, _, bundle, _ = workspace
+    bundle["planned_checks"] = []
+    plan = build_review_plan(bundle, build_study_context(bundle), [design], repo)
+    rows = {row["check_id"]: row for row in plan["checks"]}
+    row = rows["inference.claim_interval"]
+    assert row["reviewer"] == rows["inference.effects"]["reviewer"]
+    assert row["applicability"] == "unknown"
+    assert row["execution"] == "not_requested"
+    assert row["assessment"] == "not_assessed"
+    assert plan["model_calls"] == 0
+    catalogue = json.loads((repo / "config/medical_review/check_catalogue.json").read_bytes())
+    assert catalogue["version"] == "3"
+    assert len(catalogue["checks"]) == 43
+    assert catalogue["rule_provenance"]["claim_interval"]["doi"] == "10.1515/spp-2015-0001"
+    prompt = (repo / "prompts/medical_review/inference.txt").read_text()
+    assert row["question"] in prompt and row["safeguard"] in prompt
+
+
+def test_claim_interval_does_not_demand_observed_results_from_protocol(workspace):
+    repo, _, _, bundle, _ = workspace
+    bundle["documents"][0]["role"] = "protocol"
+    rows = build_review_plan(
+        bundle, build_study_context(bundle), ["clinical_trial", "protocol"], repo
+    )
+    row = next(row for row in rows["checks"] if row["check_id"] == "inference.claim_interval")
+    assert row["applicability"] == "not_applicable"
+    assert row["required_source_gaps"] == []
+    assert row["execution"] == "not_requested"
+    assert "protocol" in row["question"].lower()
+
+
+def test_registered_claim_interval_rule_matches_comparator(workspace):
+    from research_project.medical_review.claim_interval import RULE_VERSION
+
+    repo, *_ = workspace
+    catalogue = json.loads((repo / "config/medical_review/check_catalogue.json").read_bytes())
+    assert catalogue["rule_provenance"]["claim_interval"]["rule_version"] == RULE_VERSION
