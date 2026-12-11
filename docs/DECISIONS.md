@@ -1,5 +1,25 @@
 # Decisions (architecture + scientific choices)
 
+## 2026-12-11 — Evaluate substantive claims across reported confidence intervals
+
+[Issue #25](https://github.com/reblocke/forensic_metascience/issues/25) and
+the approved implementation plan place this check in the inference review.
+[McCaskey and Rainey](https://doi.org/10.1515/spp-2015-0001) supply the
+scientific principle. The repository defines the five classifications, the
+medical scope and the requirements for threshold evidence. Catalogue
+version 3 adds one conditional question to the same reviewer session.
+The pinned upstream Reviewer assets and INSPECT-SR catalogue retain their
+existing roles.
+
+The reader supplies proposed transcriptions and scope. Offline code
+compares the reported interval and claim region on their common scale.
+Fresh generations and verification inputs use version 2 to retain
+supported and indeterminate observations alongside source-linked proposed
+concerns. Historical records keep their own schemas, plans and evidence.
+A result can support direction and leave magnitude unresolved. Source
+review, human disposition, no-issue coverage and medical qualification
+each require their own evidence. See the [worked examples](MEDICAL_REVIEW.md#whole-confidence-interval-appraisal).
+
 ## 2026-12-06 — Statistical appraisal in medical catalogue version 2
 
 The user approved integrating every manuscript-applicable item from the supplied
