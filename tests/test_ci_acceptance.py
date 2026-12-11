@@ -135,7 +135,8 @@ def test_pinned_cran_source_uses_canonical_fallback_after_two_rate_limits(
     lock_path = CHECKER.parent.parent / "config/inspect_sr/r_method_packages.lock.json"
     packages = json.loads(lock_path.read_text())["packages"]
     package = next(row for row in packages if row["name"] == name).copy()
-    canonical = f"https://cran.r-project.org/src/contrib/{name}_{package['version']}.tar.gz"
+    directory = "src/contrib/Archive/statcheck" if name == "statcheck" else "src/contrib"
+    canonical = f"https://cran.r-project.org/{directory}/{name}_{package['version']}.tar.gz"
     assert package["fallback_source_urls"][-1] == canonical
     raw = b"synthetic pinned archive for configured-URL recovery"
     package["sha256"] = hashlib.sha256(raw).hexdigest()
