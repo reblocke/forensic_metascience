@@ -196,7 +196,7 @@ source bytes, version/applicability/license review and a tested loading path.
 
 For each comparison the reviewer asks, **“Does the reported analysis support
 this particular claim?”**
-Catalogue version 2 routes 42 checks across the four supported designs. Select
+Catalogue version 3 routes 43 checks across the four supported designs. Select
 the medical workflow and the relevant comparison profiles as usual. Each new
 question is conditional. The reviewer determines its applicability from the
 study materials.
@@ -258,6 +258,65 @@ available for review. Human assessment determines what it supports.
 New packets carry the scoped questions and safeguards. An updated catalogue
 requires a newly prepared packet.
 [Version comparison procedure](MEDICAL_REVIEW_EVALUATION.md#comparing-statistical-appraisal-versions)
+
+### Whole-confidence-interval appraisal
+
+A mortality risk ratio of 0.80 with a 95% confidence interval of 0.72 to
+0.96 supports a reduction in risk on that comparison. An assertion that the
+reduction was **at least 10%** requires every compatible risk ratio to be at
+or below 0.90. The interval also allows a reduction of about 4%, so the
+claimed magnitude remains uncertain. The 10% bound comes from the example
+claim. Clinical importance requires a justification specific to the outcome,
+population and follow-up.
+
+The conditional `inference.claim_interval` check applies
+[McCaskey and Rainey's whole-interval principle](https://doi.org/10.1515/spp-2015-0001).
+It compares the reported confidence interval with the values implied by one
+definitive statement. Read the lower and upper limits alongside their
+source, scale, units, comparator and benefit direction. Separate direction,
+magnitude and clinical importance when a sentence claims all three.
+
+| Relation | Interpretation for this claim |
+|---|---|
+| `supported_across_interval` | Every compatible value satisfies the claim under the stated analysis. |
+| `not_established` | Compatible values fall on both sides of the claim boundary. |
+| `incompatible_at_reported_level` | The confidence interval contains no value satisfying the claim. |
+| `cannot_assess` | A required source, threshold, precision or inferential assumption is missing or ambiguous. |
+| `not_applicable` | The passage makes no definitive empirical claim of this kind, or the scope is a protocol without results. |
+
+For example, an absolute mortality reduction with an interval of −1 to +1
+percentage points excludes a 3-point benefit and a 3-point harm if those
+are justified bounds for this comparison. Smaller effects in either
+direction remain compatible. “No statistically significant difference” can
+accurately describe the test. “No effect whatsoever” makes a stronger
+claim. A suggestion to discuss effects excluded by this interval is an
+optional improvement. The interval alone cannot establish overall safety.
+
+New reader output and offline verification accept the same structured
+`claim_intervals` rows. Each row identifies the quoted claim, interval
+and margin sources, the analysis behind the interval and any linked
+finding. The point estimate is retained for interpretation. The local
+verifier computes the classification from the endpoints and the claim
+boundary. Use the original decimal displays, including trailing zeros.
+A rounded limit whose possible values straddle the decision boundary
+leaves the classification unresolved. Report prespecified, sourced,
+illustrative and missing thresholds separately. A sample-size alternative
+does not establish clinical importance.
+
+Use the reported confidence level and method. For example, conventional
+equivalence testing with two one-sided tests at alpha 0.05 can use a
+90% equal-tailed interval. Suitable margins and a matching analysis still
+matter. Separate subgroup intervals cannot establish an interaction. A
+credible interval or a prediction interval answers a different question.
+The verifier neither reconstructs intervals nor converts an odds ratio or
+hazard ratio to a risk ratio.
+
+An exact quotation establishes what text was located. A human still needs
+to check which table cells, estimand, units and margin it describes. The
+report shows provisional relations and keeps human review of those inputs
+separate from disposition of a proposed concern. Empty extractions leave
+coverage unknown. Interval containment does not establish causal validity,
+absence of bias or a probability that the claim is true.
 
 ## Upstream contract and attribution
 
@@ -475,6 +534,22 @@ uv run --offline --locked python scripts/medical_review.py render \
   --run data/processed/forensics_runs/private_reviews/example/VERIFICATION_RUN
 # Add --html --pdf only after preparing the existing Quarto/R/TeX environment.
 ```
+
+For an interval check, use `medical_verification_input_v2` with
+`claim_intervals`, `counterevidence` and `numeric_requests` arrays. An
+offline row uses the existing proposal ID for `finding_id` when linked
+and null for an independent assessment. The reader uses its local finding
+ID. The [synthetic example](../tests/support/claim_interval_fixtures.py)
+shows the same fields used by both paths. Keep the actual input and all
+source excerpts in the study's private directory. The verification run
+registers `processed/medical_review/claim_interval_results.json` and
+the comparator source used for that run. Reports retain the proposed
+transcription and display the review status separately. To attest the
+inputs, use the existing `verify-inputs` command with
+`medical_claim_interval_input_review_input_v1`, the result ID and
+field bindings to the cited sources. To adjudicate a proposed manuscript
+concern, use `decide` with its proposal ID. Corrected transcriptions
+belong in a new verification run.
 
 `medical_verification_input_v1` contains schema_version, counterevidence
 and numeric_requests, with optional method_handoffs. Other fields are rejected;

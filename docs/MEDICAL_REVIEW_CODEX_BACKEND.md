@@ -7,7 +7,7 @@ ARM64 runtime `codex-cli-0.161.0-medical-no-tools-v2`, executable SHA-256
 `c0d71948258e737855dd365f2dca4d9d2fb8a8dc34465b382405deff76f75798`.
 Its combined native-tool/authentication-recovery patch SHA-256 is
 `e9da9f65663a633f7ae0652bf2055eeace9850af1bf3d66698578d8c4850256d`.
-Fresh operational v4 qualification passed all 20 mandatory checks. Every required
+The earlier adapter passed all 20 mandatory operational v4 checks. The claim-interval adapter requires fresh qualification against its own code hash before live use. Every required
 request-count probe, including a 401, sends one request. Each environment must
 qualify these exact bytes with the retained build manifest and matching catalogue;
 separate source-specific human authorization is required before transmission.
@@ -154,6 +154,14 @@ byte offsets; ambiguous or inexact citations remain unresolved. Historical
 version-1 lineage retains whole-unit matching.
 Every uniquely resolvable citation, including retained legacy upstream paths,
 must belong to the finding's declared study and comparison report scope.
+
+New `medical_codex_generation_v2` output adds `claim_intervals` alongside
+the pinned upstream review and scope associations. Readers cite the prepared
+evidence unit and exact excerpt for each claim, interval, threshold and
+applicable test. The local verifier supplies the interval relation. The
+generation schema version and the citation transformation version identify
+different contracts. Saved version-1 generations keep their original
+output format and acquire no retrospective interval results.
 
 The version-2 packet allowlists source text, source/version identities, scope IDs,
 public catalogue questions and safeguards, the review stage and the permitted

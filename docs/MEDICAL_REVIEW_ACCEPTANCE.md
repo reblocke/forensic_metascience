@@ -105,6 +105,21 @@ compatibility. Real report integration checks HTML/PDF hyperlinks as well as tex
 Hosted receipts for
 the delivered revision remain a separate check from local passes.
 
+## Whole-interval appraisal (issue #25)
+
+| Acceptance question | Synthetic check |
+|---|---|
+| Can the interval distinguish directional benefit from clinically important benefit? | `test_claim_interval.py` exercises all 12 ticket examples, including a risk ratio where 0.90 lies inside the interval and another where the upper limit excludes 0.90. |
+| Do boundary decisions follow the stated inequality and precision? | `test_claim_interval_boundaries.py` compares the implementation with an independent enumeration of possible values for strict, inclusive, point-null and rounded boundaries. |
+| Can missing evidence generate a concern? | Paired controls cover a missing margin or CI, mismatched scope or scale, irrelevant interval types, post hoc inference and a qualified statement. Check-level coverage stays unassessed unless the existing coverage contract is satisfied. |
+| Can a supplied extraction change history or claim human authority? | `test_claim_interval_workflow.py` checks the versioned reader and offline paths, source bindings, independent findings, original schema recovery and historical rule verification. The input-review and human-decision tests exercise separate write-once records. |
+| Does the reader see the right conclusion and its limits? | `test_claim_interval_reporting.py` and the synthetic HTML/PDF test in `test_reporting.py` check the source links, endpoint interpretations, wording, pending review, optional precision observations and duplicate concerns. |
+
+These cases test classifications against known inputs and exercise the
+software that presents them. Estimating detection performance requires
+independently authored, blinded clean and defective cases, with false
+positives reported separately. No such evaluation is part of this change.
+
 ## WP5 requirement audit
 
 Completed planning, ledger, packet, descriptive analysis and report stages are

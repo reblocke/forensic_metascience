@@ -183,7 +183,8 @@ def parser() -> argparse.ArgumentParser:
     )
     combining.add_argument("--run", required=True, action="append", type=Path)
     inputs = commands.add_parser(
-        "verify-inputs", help="Record explicit numeric source-semantic review."
+        "verify-inputs",
+        help="Attest source values and their meaning for an arithmetic or claim-interval result.",
     )
     inputs.add_argument("--run", required=True, type=Path)
     inputs.add_argument("--input", required=True, type=Path)
