@@ -18,8 +18,13 @@ evaluation packets exclude the assessment records. A fresh review archives
 the rule and its dependencies. Historical v1 reader outputs and frozen plans
 remain recoverable without a model call.
 
-All 108 focused comparator, boundary and claim-source attestation tests passed
-locally. A focused synthetic review produced linked HTML and PDF. The CI setup
+The initial 108 focused tests passed before PR review. On the corrected
+revision, 186 comparator, boundary, planning and packet tests passed locally.
+They include a reported effect and a clinical threshold in the same sentence,
+an absolute effect reported with the opposite comparator orientation, and
+one-sided noninferiority bounds. The revised reader also reopened an initial
+rule-v1 synthetic report and retained its original classification. A focused
+synthetic review produced linked HTML and PDF. The CI setup
 uses archived statcheck 1.5.0 with its existing SHA-256. Inspect the
 [PR checks](https://github.com/reblocke/forensic_metascience/pull/26/checks)
 and PR verification notes for full-suite results on the submitted revision.

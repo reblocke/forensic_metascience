@@ -26,6 +26,13 @@ from research_project.medical_review.records import (
 from research_project.medical_review.routing import build_review_plan, resolve_bundle_profiles
 
 PACKET_SCHEMA = "medical_codex_packet_v2"
+GUIDANCE_STATUS = "unavailable_no_guideline_specific_claims"
+PACKET_LIMITATIONS = (
+    "Source semantics and visual fidelity are unverified.",
+    "Page numbers are one-based physical PDF pages; text units have no invented page.",
+    "Tables, figures, reading order and extraction may be incomplete.",
+    "Empty findings never establish completed coverage.",
+)
 
 
 def _encoded(packet: dict[str, Any]) -> bytes:
@@ -204,13 +211,8 @@ def prepare_packet(
             "routing_status": plan["routing_status"],
         },
         "sources": _expected_sources(bundle, preflight),
-        "guidance_status": "unavailable_no_guideline_specific_claims",
-        "limitations": [
-            "Source semantics and visual fidelity are unverified.",
-            "Page numbers are one-based physical PDF pages; text units have no invented page.",
-            "Tables, figures, reading order and extraction may be incomplete.",
-            "Empty findings never establish completed coverage.",
-        ],
+        "guidance_status": GUIDANCE_STATUS,
+        "limitations": list(PACKET_LIMITATIONS),
     }
     raw = _encoded(packet)
     if _prompt_bytes(repo, raw) > policy["max_prompt_bytes"]:
@@ -368,6 +370,13 @@ def validate_packet_content(
             "limitations",
         }
         or packet["checks"] != _packet_checks(plan, packet["schema_version"])
+        or (
+            packet["schema_version"] == PACKET_SCHEMA
+            and (
+                packet["guidance_status"] != GUIDANCE_STATUS
+                or packet["limitations"] != list(PACKET_LIMITATIONS)
+            )
+        )
         or packet["sources"] != expected_sources
         or packet["studies"] != [{"study_id": s["study_id"]} for s in bundle["studies"]]
         or packet["reports"]

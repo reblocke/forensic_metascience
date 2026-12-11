@@ -20,6 +20,7 @@ from research_project.medical_review.audit import (
 from research_project.medical_review.bundle import validate_bundle
 from research_project.medical_review.numeric_inputs import (
     CLAIM_REVIEW,
+    literal_claim_source,
     load_input_reviews,
     validate_input_review,
 )
@@ -326,7 +327,26 @@ def _interval_lines(model):
         scope = request["claim_scope"] or {}
         interval = request["interval"] or {}
         region = request["region"] or {}
-        lines.append(f"### Manuscript claim\n\n“{_escaped(request['claim'])}”\n")
+        source = literal_claim_source(row)
+        if source is not None:
+            role = source.get("source_role", "source")
+            heading = (
+                "Manuscript claim"
+                if role == "manuscript"
+                else f"Claim in cited {role.replace('_', ' ')}"
+            )
+            lines.append(f"### {_escaped(heading)}\n\n“{_escaped(request['claim'])}”\n")
+        else:
+            lines.append(f"### Proposed claim transcription\n\n{_escaped(request['claim'])}\n")
+        described = (
+            row["lower_interpretation"] is not None or row["upper_interpretation"] is not None
+        )
+        classified = row["classification"] in (
+            "supported_across_interval",
+            "not_established",
+            "incompatible_at_reported_level",
+        )
+
         if request["context"]["purpose"] == "precision_opportunity":
             lines.append(
                 "This comparison evaluates which effects the interval can exclude. "
@@ -338,27 +358,60 @@ def _interval_lines(model):
                 comparator = f"at or {exclusive}" if region[f"{bound}_inclusive"] else exclusive
                 comparisons.append(f"{comparator} {region[bound]}")
 
+        scope_lines = []
+        for field, label in (
+            ("outcome", "Outcome"),
+            ("population", "Population"),
+            ("horizon", "Horizon"),
+            ("estimand", "Estimand"),
+            ("contrast", "Contrast"),
+            ("measure", "Effect measure"),
+            ("units", "Units"),
+            ("analysis", "Analysis"),
+            ("subgroup", "Subgroup"),
+            ("adjustment", "Adjustment"),
+            ("benefit_direction", "Benefit direction"),
+        ):
+            claimed = scope.get(field)
+            measured = request["interval_scope"].get(field)
+            if claimed != measured:
+                scope_lines.extend(
+                    [
+                        (f"Claim {label.lower()}", claimed or "unspecified"),
+                        (f"Interval {label.lower()}", measured or "unspecified"),
+                    ]
+                )
+            elif field not in {"analysis", "subgroup", "adjustment", "benefit_direction"}:
+                scope_lines.append((label, claimed))
+
+        prefix = "Reported" if described else "Proposed"
         for label, value in (
             ("Interval comparison", row["classification"].replace("_", " ")),
             ("Interpretation", row["reason"]),
             ("Suggested wording", row["suggested_wording"]),
             ("Study", request["study_id"]),
             ("Comparison", request["comparison_id"]),
-            ("Outcome", scope.get("outcome")),
-            ("Population", scope.get("population")),
-            ("Horizon", scope.get("horizon")),
-            ("Estimand", scope.get("estimand")),
-            ("Contrast", scope.get("contrast")),
-            ("Effect measure", scope.get("measure")),
-            ("Units", scope.get("units")),
-            ("Reported estimate", interval.get("estimate")),
-            ("Interval type", interval.get("type")),
-            ("Reported level (%)", interval.get("level")),
-            ("Lower limit", row["lower_interpretation"] or interval.get("lower")),
-            ("Upper limit", row["upper_interpretation"] or interval.get("upper")),
-            ("Claim region", region.get("kind")),
-            ("Region bounds", " and ".join(comparisons) or None),
-            ("Threshold provenance", region.get("provenance")),
+            *scope_lines,
+            (f"{prefix} estimate", interval.get("estimate")),
+            (f"{prefix} interval type", interval.get("type")),
+            (f"{prefix} level (%)", interval.get("level")),
+            (
+                "Lower limit" if described else "Proposed lower limit",
+                row["lower_interpretation"] or interval.get("lower"),
+            ),
+            (
+                "Upper limit" if described else "Proposed upper limit",
+                row["upper_interpretation"] or interval.get("upper"),
+            ),
+            ("Claim region" if classified else "Proposed claim region", region.get("kind")),
+            (
+                "Region bounds" if classified else "Proposed region bounds",
+                " and ".join(comparisons) or None,
+            ),
+            (
+                "Threshold provenance" if classified else "Proposed threshold provenance",
+                region.get("provenance"),
+            ),
             ("Threshold rationale", region.get("rationale")),
             ("Proposed impact", request["impact"]),
             ("Competing interpretation", request["alternative"]),
@@ -519,6 +572,11 @@ def _markdown(model: dict[str, Any]) -> str:
             ]
         )
     status_by_id = {r["proposal_id"]: r for r in model["proposal_statuses"]}
+    confirmations = {
+        r["disposition_id"]
+        for r in model["human_history"]
+        if r["disposition"] == "confirmed_concern"
+    }
     for heading, section in [
         ("Material proposed concerns", "material"),
         ("Reporting omissions", "reporting"),
@@ -533,15 +591,16 @@ def _markdown(model: dict[str, Any]) -> str:
                 for r in model.get("claim_interval_results", [])
                 if set(r["proposal_ids"]).intersection(group["proposal_ids"])
             ]
-            group_section = _interval_section(members, rows) or (
+            interval_section = _interval_section(members, rows)
+            group_section = interval_section or (
                 "optional"
                 if all(s["presentation"] == "optional_improvement" for s in statuses)
                 else "reporting"
                 if all(p["original"].get("category") == "reporting_gap" for p in members)
                 else "material"
             )
-            if group_section == "neutral" and any(
-                s["human_status"] == "confirmed_concern" for s in statuses
+            if interval_section in {"neutral", "optional"} and any(
+                confirmations.intersection(s["active_human_disposition_ids"]) for s in statuses
             ):
                 group_section = "material"
             if group_section != section:

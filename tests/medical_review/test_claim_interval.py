@@ -592,3 +592,179 @@ def test_claim_supplies_only_its_explicit_quantity_and_comparison(
     assert assess_claim(req, bundle, plan)["classification"] == expected
     req["region"]["source"] = req["claim_source"]
     assert assess_claim(req, bundle, plan)["classification"] == expected
+
+
+@pytest.mark.parametrize(
+    ("source", "bound", "expected"),
+    [
+        (
+            "The clinical threshold was 5 percentage points, and the observed difference "
+            "was 3 percentage points.",
+            "3",
+            GAP,
+        ),
+        (
+            "The clinical threshold was 5 percentage points, and the observed difference "
+            "was 3 percentage points.",
+            "5",
+            NO,
+        ),
+        ("Published clinical thresholds ranged from 3 to 5 percentage points.", "3", GAP),
+    ],
+)
+def test_clinical_threshold_cannot_borrow_observed_effect_or_choose_from_range(
+    source, bound, expected
+):
+    req, bundle, plan = claim_fixture("4.0", "3.7", "4.3", lower=bound)
+    replace_passage(req, bundle, "region", source)
+    assert assess_claim(req, bundle, plan)["classification"] == expected
+
+
+@pytest.mark.parametrize(
+    ("claim", "kind", "better", "bound", "expected"),
+    [
+        (
+            "The mortality reduction was at least 3 percentage points.",
+            "quantitative_benefit",
+            "smaller",
+            "-3",
+            YES,
+        ),
+        (
+            "The mortality increase was at least 3 percentage points.",
+            "quantitative_benefit",
+            "larger",
+            "3",
+            GAP,
+        ),
+        (
+            "The mortality increase was at least 3 percentage points.",
+            "quantitative_harm",
+            "smaller",
+            "3",
+            YES,
+        ),
+    ],
+)
+def test_unsigned_absolute_magnitude_uses_the_reported_subtraction(
+    claim, kind, better, bound, expected
+):
+    positive = bound == "3"
+    req, bundle, plan = claim_fixture(
+        *(("5", "4", "6") if positive else ("-5", "-6", "-4")),
+        claim=claim,
+        kind=kind,
+        better=better,
+        lower=bound if positive else None,
+        upper=None if positive else bound,
+        closed=(positive, not positive),
+        provenance="stated_value",
+    )
+    req["region"]["source"] = None
+    assert assess_claim(req, bundle, plan)["classification"] == expected
+
+
+@pytest.mark.parametrize(("side", "expected"), [("lower_bound", GAP), ("upper_bound", YES)])
+def test_only_matched_one_sided_ci_can_test_noninferiority(side, expected):
+    req, bundle, plan = claim_fixture(
+        "1",
+        "-1" if side == "lower_bound" else None,
+        "3" if side == "upper_bound" else None,
+        claim="Mortality met the noninferiority criterion.",
+        better="smaller",
+        kind="noninferiority",
+        lower=None,
+        upper="4",
+        level="97.5",
+        formal=True,
+        provenance="prespecified_margin",
+    )
+    req["interval"]["sides"] = side
+    req["context"]["construction"] = "one_sided"
+    replace_passage(
+        req, bundle, "method", "Prespecified noninferiority, one-sided alpha 0.025 for testing."
+    )
+    assert assess_claim(req, bundle, plan)["classification"] == expected
+
+
+def test_equivalence_needs_documented_one_sided_alpha_for_tost():
+    req, bundle, plan = claim_fixture(
+        "0",
+        "-1",
+        "1",
+        level="90",
+        kind="equivalence",
+        lower="-3",
+        upper="3",
+        formal=True,
+        provenance="prespecified_margin",
+    )
+    req["context"]["alpha"] = "0.05"
+    replace_passage(
+        req,
+        bundle,
+        "method",
+        "Prespecified equivalence with two-sided alpha 0.05 and an equal-tailed interval.",
+    )
+    assert assess_claim(req, bundle, plan)["classification"] == GAP
+
+
+def test_unlabelled_mortality_probability_cannot_supply_a_relative_risk_interval():
+    req, bundle, plan = claim_fixture(
+        "0.80",
+        "0.72",
+        "0.89",
+        claim="More than a 10% reduction in mortality.",
+        scale="risk_ratio",
+        units="ratio",
+        better="smaller",
+        kind="quantitative_benefit",
+        lower=None,
+        upper="0.90",
+        provenance="stated_value",
+    )
+    replace_passage(req, bundle, "interval", "Mortality was 0.80 (95% CI 0.72–0.89).")
+    assert assess_claim(req, bundle, plan)["classification"] == GAP
+
+
+@pytest.mark.parametrize(("inclusive", "expected"), [(True, YES), (False, GAP)])
+def test_exactly_at_sourced_inclusive_importance_boundary(inclusive, expected):
+    req, b, p = claim_fixture("4", "3", "5", precision="exact", closed=(inclusive, False))
+    replace_passage(
+        req,
+        b,
+        "region",
+        "The clinical criterion was a risk difference of at least "
+        "3 percentage points for an important mortality reduction.",
+    )
+    assert assess_claim(req, b, p)["classification"] == expected
+
+
+def test_relative_risk_reduction_display_is_not_a_risk_ratio():
+    req, b, p = claim_fixture(
+        "0.80",
+        "0.72",
+        "0.89",
+        claim="More than a 10% reduction in mortality.",
+        scale="risk_ratio",
+        units="ratio",
+        better="smaller",
+        kind="quantitative_benefit",
+        lower=None,
+        upper="0.90",
+        provenance="stated_value",
+    )
+    replace_passage(req, b, "interval", "The relative risk reduction was 0.80 (95% CI 0.72–0.89).")
+    assert assess_claim(req, b, p)["classification"] == GAP
+
+
+def test_clinical_boundary_operator_cannot_borrow_an_age_cutoff():
+    req, b, p = claim_fixture("4", "3", "5", precision="exact", closed=(True, False))
+    replace_passage(
+        req,
+        b,
+        "region",
+        "The clinical threshold was at least 3 percentage points "
+        "for children below 3 years of age.",
+    )
+    assert assess_claim(req, b, p)["classification"] == YES

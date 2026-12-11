@@ -642,3 +642,40 @@ def test_registered_claim_interval_rule_matches_comparator(workspace):
     repo, *_ = workspace
     catalogue = json.loads((repo / "config/medical_review/check_catalogue.json").read_bytes())
     assert catalogue["rule_provenance"]["claim_interval"]["rule_version"] == RULE_VERSION
+
+
+@pytest.mark.parametrize("override", ["unknown", "applicable", "not_applicable"])
+def test_protocol_stage_governs_interval_check_even_with_an_operator_override(workspace, override):
+    repo, _, _, bundle, _ = workspace
+    bundle["planned_checks"] = [
+        {
+            "study_id": "synthetic",
+            "check_id": "inference.claim_interval",
+            "applicability": override,
+            "rationale": "Earlier operator assessment.",
+        }
+    ]
+    plan = build_review_plan(
+        bundle, build_study_context(bundle), ["clinical_trial", "protocol"], repo
+    )
+    row = next(row for row in plan["checks"] if row["check_id"] == "inference.claim_interval")
+    assert row["applicability"] == "not_applicable"
+    assert row["review_stage"] == "protocol"
+    assert "protocol" in row["question"].lower()
+
+
+@pytest.mark.parametrize("reviewed", [False, True])
+def test_interval_verification_availability_respects_shared_source_mapping(workspace, reviewed):
+    repo, _, _, bundle, _ = workspace
+    bundle["studies"].append({"study_id": "second"})
+    bundle["reports"].append(
+        {"report_id": "shared", "study_ids": ["synthetic", "second"], "mapping_reviewed": reviewed}
+    )
+    bundle["documents"][0]["report_ids"].append("shared")
+    plan = build_review_plan(bundle, build_study_context(bundle), ["clinical_trial"], repo)
+    rows = [row for row in plan["checks"] if row["check_id"] == "inference.claim_interval"]
+    assert len(rows) == 2
+    for row in rows:
+        assert row["verification_available"] is reviewed
+        assert row["required_source_gaps"] == ([] if reviewed else [["manuscript"]])
+        assert bundle["documents"][0]["source_version_id"] in row["source_version_ids"]

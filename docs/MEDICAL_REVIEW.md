@@ -267,12 +267,16 @@ reduction was **at least 10%** requires every compatible risk ratio to be at
 or below 0.90. The interval also allows a reduction of about 4%, so the
 claimed magnitude remains uncertain. The 10% bound comes from the example
 claim. Clinical importance requires a justification specific to the outcome,
-population and follow-up.
+population and follow-up. When a passage reports both a clinical threshold
+and an observed effect, the verifier needs the value identified as the threshold.
 
 The conditional `inference.claim_interval` check applies
 [McCaskey and Rainey's whole-interval principle](https://doi.org/10.1515/spp-2015-0001).
 It compares the reported confidence interval with the values implied by one
-definitive statement. Read the lower and upper limits alongside their
+definitive statement. A protocol without observed results receives
+`not_applicable`, including when an operator previously selected the check.
+A source shared across studies can satisfy a required source role once its
+study mapping has been reviewed. Read the lower and upper limits alongside their
 source, scale, units, comparator and benefit direction. Separate direction,
 magnitude and clinical importance when a sentence claims all three.
 

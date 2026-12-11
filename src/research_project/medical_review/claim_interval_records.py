@@ -145,6 +145,93 @@ def _matches_scope(proposal, request):
     return (proposal["study_id"], proposal["comparison_id"]) == scope
 
 
+def _finding_links(proposals, request, prefix):
+    fid = request["finding_id"]
+    if fid is None:
+        return []
+    matches = [
+        p
+        for p in proposals
+        if (
+            (p.get("original_finding_id") == prefix + fid if prefix else p["proposal_id"] == fid)
+            and p["claim"] == request["claim"]
+            and _matches_scope(p, request)
+        )
+    ]
+    if len(matches) != 1:
+        raise ValueError("Claim interval requires an exact original finding, claim and scope.")
+    return [matches[0]["proposal_id"]]
+
+
+def _requires_local_proposal(base):
+    request = base["request"]
+    return (
+        request["finding_id"] is None
+        and request["strength"] == "definitive"
+        and request["context"]["purpose"] == "empirical_claim"
+        and base["classification"] in {"not_established", "incompatible_at_reported_level"}
+    )
+
+
+def _local_proposal_v1(dossier, base, run):
+    """Stable v1 source, scope, and authority fields shared by writing and historical replay."""
+    request = base["request"]
+    run_ref = run.relative_to(dossier["repo_root"]).as_posix()
+    pid = identity("medicalproposal", {"assessment": base["result_id"], "source_run": run_ref})
+    scope = next(
+        c
+        for c in dossier["review_plan"]["checks"]
+        if c["check_id"] == claim_interval.CHECK_ID
+        and (c["study_id"], c["comparison_id"]) == (request["study_id"], request["comparison_id"])
+    )
+    reports = {
+        r["report_id"]
+        for r in dossier["bundle"]["reports"]
+        if request["study_id"] in r["study_ids"]
+    }
+    if request["comparison_id"] is not None:
+        comp = next(
+            c
+            for c in dossier["bundle"].get("comparisons", [])
+            if c["study_id"] == request["study_id"]
+            and c["comparison_id"] == request["comparison_id"]
+        )
+        if comp.get("report_ids"):
+            reports &= set(comp["report_ids"])
+    return {
+        "schema_version": "medical_claim_interval_proposal_v1",
+        "proposal_id": pid,
+        "run_id": run.name,
+        "bundle_sha256": base["bundle_sha256"],
+        "context_sha256": content_hash(dossier["study_context"]),
+        "plan_sha256": base["plan_sha256"],
+        "study_id": request["study_id"],
+        "comparison_id": request["comparison_id"],
+        "report_ids": sorted(reports),
+        "reviewer_role": scope["reviewer"],
+        "original_finding_id": None,
+        "original": request,
+        "original_sha256": content_hash(request),
+        "origin": {
+            "type": "claim_interval_verification",
+            "assessment_id": base["result_id"],
+            "rule_version": base["rule_version"],
+            "rule_sha256": base["rule_sha256"],
+        },
+        "claim": request["claim"],
+        "classification": "methodological_concern",
+        "proposed_severity": None,
+        "severity_rationale": None,
+        "model_confidence": None,
+        "confidence_calibrated": False,
+        "bias_direction": "unknown",
+        "check_ids": [claim_interval.CHECK_ID],
+        "qualified_result_ids": [],
+        "numeric_check_request": None,
+        "evidence_links": [{**a, "resolution": "exact"} for a in base["anchors"]],
+    }
+
+
 def project_claim_results(dossier, rows, run, *, envelope=None):
     """Attach local result/proposal references without rewriting an imported Reviewer finding."""
     from research_project.medical_review.audit import _unique_records
@@ -158,26 +245,7 @@ def project_claim_results(dossier, rows, run, *, envelope=None):
     for base in rows:
         request = base["request"]
         fid = request["finding_id"]
-        links = []
-        if fid is not None:
-            matches = [
-                p
-                for p in proposals
-                if (
-                    (
-                        p.get("original_finding_id") == prefix + fid
-                        if prefix
-                        else p["proposal_id"] == fid
-                    )
-                    and p["claim"] == request["claim"]
-                    and _matches_scope(p, request)
-                )
-            ]
-            if len(matches) != 1:
-                raise ValueError(
-                    "Claim interval requires an exact original finding, claim and scope."
-                )
-            links = [matches[0]["proposal_id"]]
+        links = _finding_links(proposals, request, prefix)
         previous = next(
             (
                 r
@@ -189,70 +257,14 @@ def project_claim_results(dossier, rows, run, *, envelope=None):
         )
         if previous is not None:
             continue
-        material = (
-            request["strength"] == "definitive"
-            and request["context"]["purpose"] == "empirical_claim"
-            and base["classification"] in {"not_established", "incompatible_at_reported_level"}
-        )
-        if material and not links:
-            pid = identity(
-                "medicalproposal", {"assessment": base["result_id"], "source_run": run_ref}
-            )
-            scope = next(
-                c
-                for c in dossier["review_plan"]["checks"]
-                if c["check_id"] == claim_interval.CHECK_ID
-                and (c["study_id"], c["comparison_id"])
-                == (request["study_id"], request["comparison_id"])
-            )
-            reports = {
-                r["report_id"]
-                for r in dossier["bundle"]["reports"]
-                if request["study_id"] in r["study_ids"]
-            }
-            if request["comparison_id"] is not None:
-                comp = next(
-                    c
-                    for c in dossier["bundle"].get("comparisons", [])
-                    if c["study_id"] == request["study_id"]
-                    and c["comparison_id"] == request["comparison_id"]
-                )
-                if comp.get("report_ids"):
-                    reports &= set(comp["report_ids"])
+        if _requires_local_proposal(base):
+            proposal = _local_proposal_v1(dossier, base, run)
+            pid = proposal["proposal_id"]
             proposals.append(
                 {
-                    "schema_version": "medical_claim_interval_proposal_v1",
-                    "proposal_id": pid,
-                    "run_id": run.name,
-                    "bundle_sha256": base["bundle_sha256"],
-                    "context_sha256": content_hash(dossier["study_context"]),
-                    "plan_sha256": base["plan_sha256"],
-                    "study_id": request["study_id"],
-                    "comparison_id": request["comparison_id"],
-                    "report_ids": sorted(reports),
-                    "reviewer_role": scope["reviewer"],
-                    "original_finding_id": None,
-                    "original": request,
-                    "original_sha256": content_hash(request),
-                    "origin": {
-                        "type": "claim_interval_verification",
-                        "assessment_id": base["result_id"],
-                        "rule_version": base["rule_version"],
-                        "rule_sha256": base["rule_sha256"],
-                    },
+                    **proposal,
                     "normalized_concern": base["reason"],
-                    "claim": request["claim"],
-                    "classification": "methodological_concern",
-                    "proposed_severity": None,
-                    "severity_rationale": None,
-                    "model_confidence": None,
-                    "confidence_calibrated": False,
-                    "bias_direction": "unknown",
-                    "check_ids": [claim_interval.CHECK_ID],
-                    "qualified_result_ids": [],
-                    "numeric_check_request": None,
                     "repair": base["suggested_wording"],
-                    "evidence_links": [{**a, "resolution": "exact"} for a in base["anchors"]],
                 }
             )
             refs[pid] = run_ref
@@ -313,24 +325,20 @@ def restore_projection(
     by_id = {r["result_id"]: r for r in rows}
     for p in snapshot["proposals"]:
         base = by_id.get(p.get("origin", {}).get("assessment_id"))
-        if (
-            base is None
-            or p["original"] != base["request"]
-            or p["origin"]["type"] != "claim_interval_verification"
-            or p["schema_version"] != "medical_claim_interval_proposal_v1"
-            or p["run_id"] != origin.name
-            or p["proposed_severity"] is not None
-            or p["model_confidence"] is not None
-            or p["qualified_result_ids"]
-            or p["proposal_id"]
-            != identity(
-                "medicalproposal", {"assessment": base["result_id"], "source_run": original_ref}
-            )
-        ):
+        if base is None or not _requires_local_proposal(base):
+            raise ValueError("Historical claim interval proposal authority or origin changed.")
+        authority = {
+            key: value for key, value in p.items() if key not in ("normalized_concern", "repair")
+        }
+        if content_hash(authority) != content_hash(_local_proposal_v1(dossier, base, origin)):
             raise ValueError("Historical claim interval proposal authority or origin changed.")
         refs[p["proposal_id"]] = original_ref
         props.append(p)
     known = {p["proposal_id"]: p for p in props}
+    locals_by_assessment = {
+        p["origin"]["assessment_id"]: p["proposal_id"] for p in snapshot["proposals"]
+    }
+    prefix = "codex-" + content_hash(envelope)[:24] + "-" if envelope is not None else None
     results = [*dossier.get("claim_interval_results", [])]
     for r in snapshot["results"]:
         validate_record_identity(r, "result_id", "medicalclaiminterval")
@@ -346,7 +354,16 @@ def restore_projection(
             or r["proposal_sha256"] != {k: content_hash(known[k]) for k in r["proposal_ids"]}
         ):
             raise ValueError("Retained claim interval proposal references changed.")
+        request = base["request"]
+        if _requires_local_proposal(base):
+            expected = [locals_by_assessment.get(base["result_id"])]
+        else:
+            expected = _finding_links(props, request, prefix)
+        if r["proposal_ids"] != expected:
+            raise ValueError("Historical claim interval proposal references changed.")
         results.append(r)
+    if not set(locals_by_assessment) <= {r["assessment_id"] for r in snapshot["results"]}:
+        raise ValueError("Historical claim interval local proposal references changed.")
     if len(known) != len(props) or len({r["result_id"] for r in results}) != len(results):
         raise ValueError("Duplicate retained claim interval proposal or result.")
     if not set(by_id) <= {r["assessment_id"] for r in results}:

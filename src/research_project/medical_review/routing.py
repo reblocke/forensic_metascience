@@ -6,6 +6,7 @@ import hashlib
 from pathlib import Path
 from typing import Any
 
+from research_project.medical_review.bundle import unreviewed_report_ids
 from research_project.medical_review.context import validate_study_context
 from research_project.medical_review.records import content_hash, identity, read_json
 
@@ -95,6 +96,7 @@ def build_review_plan(
         (row["check_id"], row["study_id"], row.get("comparison_id")): row
         for row in bundle.get("planned_checks", [])
     }
+    unreviewed = unreviewed_report_ids(bundle)
     used_overrides = set()
     for study in bundle["studies"]:
         reports = {r["report_id"] for r in bundle["reports"] if study["study_id"] in r["study_ids"]}
@@ -118,7 +120,12 @@ def build_review_plan(
             sources = [
                 d for d in bundle["documents"] if scope_reports.intersection(d["report_ids"])
             ]
-            supplied_roles = {d["role"] for d in sources if d["availability"] == "supplied"}
+            # Keep candidate sources in the plan for tracing unresolved mappings.
+            supplied_roles = {
+                d["role"]
+                for d in sources
+                if d["availability"] == "supplied" and not unreviewed.intersection(d["report_ids"])
+            }
             timed_versions = timing_sources[study["study_id"], comparison_id]
             for rule in catalogue["checks"]:
                 if rule["module"] != "core" and not set(rule["profiles"]).intersection(
@@ -159,17 +166,17 @@ def build_review_plan(
                     else "Operator-selected profile scope."
                 )
                 protocol_result = protocol and rule["stage"] == "reported_results"
-                if protocol_result:
-                    applicability = "not_applicable"
-                    rationale = (
-                        "A protocol without observed results has no empirical interval to assess."
-                    )
                 if override:
                     used_overrides.add(override_key)
                     applicability, rationale = override["applicability"], override["rationale"]
                     if scope_unresolved and applicability == "applicable":
                         applicability = "unknown"
                         rationale += " Comparison design remains unresolved."
+                if protocol_result:
+                    applicability = "not_applicable"
+                    rationale = (
+                        "A protocol without observed results has no empirical interval to assess."
+                    )
                 if prespecification and applicability != "not_applicable" and not has_timing:
                     gaps.append(["Source evidence dating the decision relative to outcome access"])
                 checks.append(
