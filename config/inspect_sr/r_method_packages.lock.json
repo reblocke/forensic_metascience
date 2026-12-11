@@ -13,11 +13,11 @@
       "name": "statcheck",
       "version": "1.5.0",
       "revision": "CRAN source archive",
-      "source_url": "https://cran.rstudio.com/src/contrib/statcheck_1.5.0.tar.gz",
+      "source_url": "https://cran.rstudio.com/src/contrib/Archive/statcheck/statcheck_1.5.0.tar.gz",
       "sha256": "a7d9f97adfd2409e0facd9bc569ddd3851200e2275b1d089086816179101593f",
       "fallback_source_urls": [
-        "https://cloud.r-project.org/src/contrib/statcheck_1.5.0.tar.gz",
-        "https://cran.r-project.org/src/contrib/statcheck_1.5.0.tar.gz"
+        "https://cloud.r-project.org/src/contrib/Archive/statcheck/statcheck_1.5.0.tar.gz",
+        "https://cran.r-project.org/src/contrib/Archive/statcheck/statcheck_1.5.0.tar.gz"
       ]
     },
     {
