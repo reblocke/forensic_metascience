@@ -171,13 +171,16 @@ def test_old_repeated_reference_report_remains_readable_after_new_deduplicated_p
     assert (old_report / "processed/medical_review/report_model.json").read_bytes() == frozen
 
 
-def test_interval_source_review_requires_role_specific_fields_and_keeps_concern_pending(workspace):
+@pytest.mark.parametrize(("lo", "expected"), [("0.5", "not_established"), ("3", "cannot_assess")])
+def test_interval_source_review_requires_role_specific_fields_and_keeps_concern_pending(
+    workspace, lo, expected
+):
     from support.claim_interval_review import interval_run
 
     from research_project.medical_review.numeric_inputs import required_claim_fields
 
     repo, *_ = workspace
-    run = interval_run(workspace)
+    run = interval_run(workspace, lo=lo)
     dossier = load_dossier(repo, run)
     [result] = dossier["claim_interval_results"]
     fields = required_claim_fields(result)
@@ -190,17 +193,26 @@ def test_interval_source_review_requires_role_specific_fields_and_keeps_concern_
     bindings = []
     for field, (value, role) in fields.items():
         anchor = by_role[role]
-        bindings.append({
-            "field": field, "value": value, "evidence_id": anchor["evidence_id"],
-            "source_sha256": anchor["source_sha256"], "locator": anchor["locator"],
-            "raw_value": evidence[anchor["evidence_id"]]["raw_value"],
-            "interpretation": "Operator checked the field against its attributed passage.",
-        })
+        bindings.append(
+            {
+                "field": field,
+                "value": value,
+                "evidence_id": anchor["evidence_id"],
+                "source_sha256": anchor["source_sha256"],
+                "locator": anchor["locator"],
+                "raw_value": evidence[anchor["evidence_id"]]["raw_value"],
+                "interpretation": "Operator checked the field against its attributed passage.",
+            }
+        )
     data = {
         "schema_version": "medical_claim_interval_input_review_input_v1",
-        "result_id": result["result_id"], "human_identity": "synthetic-reviewer",
-        "date": "2026-12-11T09:00:00-07:00", "rationale": "Test of source verification only.",
-        "source_bytes_reviewed": True, "source_semantics_reviewed": True, "field_bindings": bindings,
+        "result_id": result["result_id"],
+        "human_identity": "synthetic-reviewer",
+        "date": "2026-12-11T09:00:00-07:00",
+        "rationale": "Test of source verification only.",
+        "source_bytes_reviewed": True,
+        "source_semantics_reviewed": True,
+        "field_bindings": bindings,
     }
     uncovered = {**data, "field_bindings": bindings[:-1]}
     with pytest.raises(ValueError):
@@ -216,7 +228,10 @@ def test_interval_source_review_requires_role_specific_fields_and_keeps_concern_
     assert model["claim_interval_input_reviews"] == [json.loads(path.read_text())]
     assert model["numeric_input_reviews"] == []
     assert model["claim_interval_results"][0]["input_verification"] == "proposed_transcription"
-    assert model["proposal_statuses"][0]["human_status"] == "pending"
+    assert model["claim_interval_results"][0]["classification"] == expected
+    assert [r["human_status"] for r in model["proposal_statuses"]] == (
+        ["pending"] if expected == "not_established" else []
+    )
     assert "operator" in model["rendered_markdown"]
     with pytest.raises(ValueError, match="write-once"):
         record_input_review(repo, run, data)

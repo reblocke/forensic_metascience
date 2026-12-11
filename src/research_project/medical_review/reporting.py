@@ -18,7 +18,11 @@ from research_project.medical_review.audit import (
     validate_human_record,
 )
 from research_project.medical_review.bundle import validate_bundle
-from research_project.medical_review.numeric_inputs import load_input_reviews, validate_input_review
+from research_project.medical_review.numeric_inputs import (
+    CLAIM_REVIEW,
+    load_input_reviews,
+    validate_input_review,
+)
 from research_project.medical_review.records import (
     MAX_JSON_BYTES,
     PRIVATE_RUNS,
@@ -91,7 +95,81 @@ def _evidence_link_lines(model: dict[str, Any], proposal: dict[str, Any]) -> lis
     return lines
 
 
-def _groups(proposals: list[dict[str, Any]]) -> list[dict[str, Any]]:
+INTERVAL_CHECKS = {
+    "core.claim_evidence",
+    "core.statistical_interpretation",
+    "core.clinical_meaning",
+    "inference.effects",
+    "inference.claim_interval",
+    "harms.interpretation",
+    "noninferiority.margin",
+}
+
+
+def _same_interval_concern(proposal, row):
+    """A separate check, comparison or source may support an additional concern."""
+    req = row["request"]
+    claims = {
+        (
+            a["source_version_id"],
+            a["evidence_id"],
+            a["start_byte"],
+            a["end_byte"],
+            hashlib.sha256(a["quote"].encode()).hexdigest(),
+        )
+        for a in row["anchors"]
+    }
+    originals = {o["id"]: o["text_quote"] for o in proposal["original"].get("source_objects", [])}
+    links = proposal["evidence_links"]
+    for link in links:
+        if link["resolution"] != "exact":
+            return False
+        if "start_byte" in link:
+            digest = link.get("quote_sha256")
+            if not digest and isinstance(link.get("quote"), str):
+                digest = hashlib.sha256(link["quote"].encode()).hexdigest()
+            span = (link["start_byte"], link.get("end_byte"), digest)
+        else:
+            # Legacy exact links preserve the entire unit in the original source object.
+            quote = originals.get(link.get("source_object_id"))
+            if not isinstance(quote, str) or not quote:
+                return False
+            raw = quote.encode()
+            span = (0, len(raw), hashlib.sha256(raw).hexdigest())
+        if (link.get("source_version_id"), link.get("evidence_id"), *span) not in claims:
+            return False
+    return (
+        proposal["claim"] == req["claim"]
+        and proposal["study_id"] == req["study_id"]
+        and proposal["comparison_id"] == req["comparison_id"]
+        and len(proposal.get("scope_associations", [])) <= 1
+        and set(proposal["check_ids"]) <= INTERVAL_CHECKS
+        and bool(links)
+    )
+
+
+def _interval_key(proposal, results):
+    """Identify expressly linked interval interpretations with exact source and scope matches."""
+    bound = [r for r in results if proposal["proposal_id"] in r["proposal_ids"]]
+    if len(bound) != 1 or not _same_interval_concern(proposal, bound[0]):
+        return None
+    row = bound[0]
+    req = row["request"]
+    if not {"claim", "interval"} <= {a["role"] for a in row["anchors"]}:
+        return None
+    return {
+        "bound_inputs": {
+            k: v
+            for k, v in req.items()
+            if k not in ("finding_id", "impact", "alternative", "proposed_wording")
+        },
+        "anchors": row["anchors"],
+        "relation": row["classification"],
+        "rule": row["rule_sha256"],
+    }
+
+
+def _groups(proposals: list[dict[str, Any]], results=()) -> list[dict[str, Any]]:
     """Group exact observations conservatively; quotes alone never identify an issue."""
     groups: dict[str, dict[str, Any]] = {}
     for proposal in proposals:
@@ -120,6 +198,9 @@ def _groups(proposals: list[dict[str, Any]]) -> list[dict[str, Any]]:
         # A missing anchor is not permission to collapse two potentially distinct observations.
         if not links or any(link.get("resolution") != "exact" for link in links):
             key["unresolved_proposal_id"] = proposal["proposal_id"]
+        interval_key = _interval_key(proposal, results)
+        if interval_key is not None:
+            key = {"claim_interval": interval_key}
         group_id = identity("medicalgroup", key)
         group = groups.setdefault(group_id, {"group_id": group_id, "proposal_ids": []})
         group["proposal_ids"].append(proposal["proposal_id"])
@@ -230,6 +311,144 @@ def _table(headers: list[str], rows: list[list[Any]]) -> list[str]:
     ]
 
 
+def _interval_lines(model):
+    rows = model.get("claim_interval_results", [])
+    if not rows:
+        return []
+    lines = [
+        "## Claim and confidence interval\n",
+        "The comparison assumes that the cited interval estimates the stated contrast under "
+        "the reported model. Source interpretation, systematic bias and causal validity require "
+        "separate review. Each proposal retains its own human disposition.\n",
+    ]
+    for row in rows:
+        request = row["request"]
+        scope = request["claim_scope"] or {}
+        interval = request["interval"] or {}
+        region = request["region"] or {}
+        lines.append(f"### Manuscript claim\n\n“{_escaped(request['claim'])}”\n")
+        if request["context"]["purpose"] == "precision_opportunity":
+            lines.append(
+                "This comparison evaluates which effects the interval can exclude. "
+                "It can inform an optional discussion of precision.\n"
+            )
+        comparisons = []
+        for bound, exclusive in (("lower", "above"), ("upper", "below")):
+            if region.get(bound) is not None:
+                comparator = f"at or {exclusive}" if region[f"{bound}_inclusive"] else exclusive
+                comparisons.append(f"{comparator} {region[bound]}")
+
+        for label, value in (
+            ("Interval comparison", row["classification"].replace("_", " ")),
+            ("Interpretation", row["reason"]),
+            ("Suggested wording", row["suggested_wording"]),
+            ("Study", request["study_id"]),
+            ("Comparison", request["comparison_id"]),
+            ("Outcome", scope.get("outcome")),
+            ("Population", scope.get("population")),
+            ("Horizon", scope.get("horizon")),
+            ("Estimand", scope.get("estimand")),
+            ("Contrast", scope.get("contrast")),
+            ("Effect measure", scope.get("measure")),
+            ("Units", scope.get("units")),
+            ("Reported estimate", interval.get("estimate")),
+            ("Interval type", interval.get("type")),
+            ("Reported level (%)", interval.get("level")),
+            ("Lower limit", row["lower_interpretation"] or interval.get("lower")),
+            ("Upper limit", row["upper_interpretation"] or interval.get("upper")),
+            ("Claim region", region.get("kind")),
+            ("Region bounds", " and ".join(comparisons) or None),
+            ("Threshold provenance", region.get("provenance")),
+            ("Threshold rationale", region.get("rationale")),
+            ("Proposed impact", request["impact"]),
+            ("Competing interpretation", request["alternative"]),
+        ):
+            if value is not None:
+                lines.append(f"**{label}** {_escaped(value)}\n")
+        for limitation in row["limitations"]:
+            lines.append(f"**Limitation** {_escaped(limitation)}\n")
+        reviews = [
+            v for v in model["claim_interval_input_reviews"] if v["result_id"] == row["result_id"]
+        ]
+        lines.append(
+            "**Source review** "
+            + (
+                "Operator-attested review of the input fields is recorded."
+                if reviews
+                else "Independent review of the transcribed values and their meaning is pending."
+            )
+            + "\n"
+        )
+        for anchor in row["anchors"]:
+            role = {
+                "claim": "Claim",
+                "interval": "Interval",
+                "region": "Clinical threshold",
+                "method": "Inferential method",
+            }[anchor["role"]]
+            lines.append(f"**{role} source** {_escaped(anchor['quote'])}\n")
+            lines.extend(
+                _evidence_link_lines(model, {"evidence_links": [{**anchor, "resolution": "exact"}]})
+            )
+        lines.extend(_record_lines(row["result_id"], "Result ID"))
+        lines.extend(_record_lines(row["proposal_ids"], "Linked proposals"))
+        if (
+            row["proposal_ids"]
+            and _interval_section(
+                [p for p in model["proposals"] if p["proposal_id"] in row["proposal_ids"]], [row]
+            )
+            == "neutral"
+        ):
+            lines.append(
+                "The original proposed concerns remain in the full finding appendix. "
+                "This interval assessment alone supplies no material concern.\n"
+            )
+            lines.extend(
+                _record_lines(
+                    [
+                        s
+                        for s in model["proposal_statuses"]
+                        if s["proposal_id"] in row["proposal_ids"]
+                    ],
+                    "Proposal review",
+                )
+            )
+            lines.extend(
+                _record_lines(
+                    [v for v in model["verification"] if v["proposal_id"] in row["proposal_ids"]],
+                    "Counterevidence",
+                )
+            )
+    if model["claim_interval_input_reviews"]:
+        lines.extend(
+            _record_lines(model["claim_interval_input_reviews"], "Interval input source review")
+        )
+    return lines
+
+
+def _interval_section(proposals, rows):
+    """Adjust presentation only for proposals tied specifically to the tested interval claim."""
+    if not rows:
+        return None
+    for proposal in proposals:
+        attached = [r for r in rows if proposal["proposal_id"] in r["proposal_ids"]]
+        if not attached or any(not _same_interval_concern(proposal, r) for r in attached):
+            return None
+    if any(
+        row["request"]["context"]["purpose"] == "empirical_claim"
+        and row["classification"] in ("not_established", "incompatible_at_reported_level")
+        for row in rows
+    ):
+        return None
+    if any(
+        row["request"]["context"]["purpose"] == "precision_opportunity"
+        and row["classification"] == "supported_across_interval"
+        for row in rows
+    ):
+        return "optional"
+    return "neutral"
+
+
 def _markdown(model: dict[str, Any]) -> str:
     lines = [
         f"# {TITLE}\n",
@@ -309,13 +528,22 @@ def _markdown(model: dict[str, Any]) -> str:
         for group in model["groups"]:
             members = [p for p in model["proposals"] if p["proposal_id"] in group["proposal_ids"]]
             statuses = [status_by_id[p["proposal_id"]] for p in members]
-            group_section = (
+            rows = [
+                r
+                for r in model.get("claim_interval_results", [])
+                if set(r["proposal_ids"]).intersection(group["proposal_ids"])
+            ]
+            group_section = _interval_section(members, rows) or (
                 "optional"
                 if all(s["presentation"] == "optional_improvement" for s in statuses)
                 else "reporting"
-                if all(p["original"]["category"] == "reporting_gap" for p in members)
+                if all(p["original"].get("category") == "reporting_gap" for p in members)
                 else "material"
             )
+            if group_section == "neutral" and any(
+                s["human_status"] == "confirmed_concern" for s in statuses
+            ):
+                group_section = "material"
             if group_section != section:
                 continue
             lines.extend([f"### {_escaped(members[0]['normalized_concern'])}\n"])
@@ -330,7 +558,7 @@ def _markdown(model: dict[str, Any]) -> str:
                             else []
                         ),
                         *_record_lines(
-                            {"source_reported_category": proposal["original"]["category"]}
+                            {"source_reported_category": proposal["original"].get("category")}
                         ),
                         *_record_lines(
                             {
@@ -352,6 +580,18 @@ def _markdown(model: dict[str, Any]) -> str:
                     r for r in model["verification"] if r["proposal_id"] == proposal["proposal_id"]
                 ]
                 lines.extend(_record_lines({"counterevidence_history": alternatives}))
+    for row in model.get("claim_interval_results", []):
+        if (
+            not row["proposal_ids"]
+            and row["request"]["context"]["purpose"] == "precision_opportunity"
+            and row["classification"] == "supported_across_interval"
+        ):
+            lines.append(
+                "**Optional discussion of precision** "
+                + _escaped(row["suggested_wording"] or row["reason"])
+                + "\n"
+            )
+    lines.extend(_interval_lines(model))
     lines.extend(
         [
             "## Numerical checks\n",
@@ -441,7 +681,10 @@ def build_report_model(
     calculator_hash = hashlib.sha256(
         (Path(__file__).parent / "numeric.py").read_bytes()
     ).hexdigest()
-    model_input_reviews = load_input_reviews(repo, dossier)
+    reviews = load_input_reviews(repo, dossier)
+    model_input_reviews = [r for r in reviews if r["schema_version"] != CLAIM_REVIEW]
+    claim_reviews = [r for r in reviews if r["schema_version"] == CLAIM_REVIEW]
+    intervals = dossier.get("claim_interval_results", [])
     model = {
         "schema_version": REPORT_SCHEMA,
         "title": TITLE,
@@ -469,7 +712,7 @@ def build_report_model(
         "numeric_input_reviews": model_input_reviews,
         "method_handoffs": copy.deepcopy(dossier.get("method_handoffs", [])),
         "proposals": proposals,
-        "groups": _groups(proposals),
+        "groups": _groups(proposals, intervals),
         "proposal_statuses": _statuses(proposals, dossier["verification"], history),
         "accounted_proposal_ids": [p["proposal_id"] for p in proposals],
         "agent_agreement_is_independent_evidence": False,
@@ -506,6 +749,15 @@ def build_report_model(
             ],
         },
     }
+    if "claim_interval_results" in dossier:
+        model["claim_interval_results"] = copy.deepcopy(intervals)
+        model["claim_interval_input_reviews"] = claim_reviews
+        model["manual_adoption_packet"]["claim_interval_result_ids"] = [
+            r["result_id"] for r in intervals
+        ]
+        model["manual_adoption_packet"]["claim_interval_input_review_ids"] = [
+            r["input_review_id"] for r in claim_reviews
+        ]
     if "reading_execution" in dossier:
         model["reading_execution"] = copy.deepcopy(dossier["reading_execution"])
     model["rendered_markdown"] = _markdown(model)
@@ -545,6 +797,10 @@ def validate_report_model(model: dict[str, Any], dossier: dict[str, Any]) -> Non
     ):
         if model[key] != dossier[key]:
             raise ValueError("Report source traceability changed.")
+    if model.get("claim_interval_results") != dossier.get("claim_interval_results") or (
+        "claim_interval_results" in model
+    ) != ("claim_interval_input_reviews" in model):
+        raise ValueError("Report claim interval source traceability changed.")
     if model.get("method_handoffs", []) != dossier.get("method_handoffs", []):
         raise ValueError("Report numerical handoff traceability changed.")
     if model.get("reading_execution") != dossier.get("reading_execution"):
@@ -563,17 +819,30 @@ def validate_report_model(model: dict[str, Any], dossier: dict[str, Any]) -> Non
     grouped = [p for g in model["groups"] for p in g["proposal_ids"]]
     if len(ids) != len(set(ids)) or sorted(grouped) != sorted(ids):
         raise ValueError("Every input proposal must appear in exactly one report group.")
-    if model["groups"] != _groups(dossier["proposals"]) or model["accounted_proposal_ids"] != ids:
+    if (
+        model["groups"] != _groups(dossier["proposals"], dossier.get("claim_interval_results", []))
+        or model["accounted_proposal_ids"] != ids
+    ):
         raise ValueError("Report grouping does not preserve exact source membership.")
     for human in model["human_history"]:
         validate_human_record(dossier["repo_root"], human)
-    for review in model["numeric_input_reviews"]:
-        validate_input_review(dossier["repo_root"], review)
-        matching = [
-            r for r in dossier["arithmetic_results"] if r["result_id"] == review["result_id"]
-        ]
-        if len(matching) != 1 or content_hash(matching[0]) != review["result_sha256"]:
-            raise ValueError("Report numeric input review lacks its exact current result.")
+    for reviews, results, is_claim in (
+        (model["numeric_input_reviews"], dossier["arithmetic_results"], False),
+        (
+            model.get("claim_interval_input_reviews", []),
+            dossier.get("claim_interval_results", []),
+            True,
+        ),
+    ):
+        for review in reviews:
+            validate_input_review(dossier["repo_root"], review)
+            matching = [r for r in results if r["result_id"] == review["result_id"]]
+            if (
+                (review["schema_version"] == CLAIM_REVIEW) != is_claim
+                or len(matching) != 1
+                or content_hash(matching[0]) != review["result_sha256"]
+            ):
+                raise ValueError("Report input review lacks its exact current result.")
     packet = model["manual_adoption_packet"]
     current_renderer = (
         model["renderer_source_sha256"] == hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
@@ -591,6 +860,17 @@ def validate_report_model(model: dict[str, Any], dossier: dict[str, Any]) -> Non
             )
         ):
             raise ValueError("Report source navigation changed or is missing.")
+    if "claim_interval_results" in model:
+        for key, rows, identifier in (
+            ("claim_interval_result_ids", model["claim_interval_results"], "result_id"),
+            (
+                "claim_interval_input_review_ids",
+                model["claim_interval_input_reviews"],
+                "input_review_id",
+            ),
+        ):
+            if packet.get(key) != [r[identifier] for r in rows]:
+                raise ValueError("Manual adoption packet interval traceability changed.")
     for key, rows, identity_field in (
         ("arithmetic_result_ids", dossier["arithmetic_results"], "result_id"),
         ("method_handoff_ids", dossier.get("method_handoffs", []), "handoff_id"),
