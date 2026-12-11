@@ -262,3 +262,135 @@ def test_dedup_requires_same_exact_excerpt_or_a_genuine_whole_unit():
     p["original"]["source_objects"][0]["text_quote"] = first
     assert _interval_key(p, [row]) is not None
     assert _interval_section([p], [row]) == "neutral"
+
+
+@pytest.mark.parametrize(
+    "problem", ["unmatched_claim", "different_parameter", "wrong_estimate", "protocol_source"]
+)
+def test_unassessed_transcription_is_not_attributed_to_the_manuscript(workspace, problem):
+    from support.claim_interval_fixtures import attach_claim_fixture
+    from support.medical_review_fixtures import write_json
+
+    from research_project.medical_review.audit import verify_review
+    from research_project.medical_review.importer import import_reviewer
+
+    repo, bundle_path, incoming, _, upstream = workspace
+    request = attach_claim_fixture(workspace)
+    if problem == "unmatched_claim":
+        request["claim"] = "The intervention eliminated all mortality."
+    elif problem == "different_parameter":
+        request["interval_scope"]["outcome"] = "hospitalization"
+    elif problem == "protocol_source":
+        workspace[3]["documents"][0]["role"] = "protocol"
+        write_json(bundle_path, workspace[3])
+    else:
+        request["interval"]["estimate"] = "9000"
+    write_json(incoming, {**upstream, "findings": []})
+    source = import_reviewer(repo, bundle_path, incoming, profiles=["clinical_trial"])
+    input_path = write_json(
+        bundle_path.with_name("verify-interval.json"),
+        {
+            "schema_version": "medical_verification_input_v2",
+            "counterevidence": [],
+            "numeric_requests": [],
+            "claim_intervals": [request],
+        },
+    )
+    dossier = load_dossier(repo, verify_review(repo, source, input_path))
+    assert dossier["claim_interval_results"][0]["classification"] == "cannot_assess"
+    block = section(
+        build_report_model(repo, dossier)["rendered_markdown"], "Claim and confidence interval"
+    )
+    if problem == "unmatched_claim":
+        assert "### Manuscript claim" not in block
+        assert "Proposed claim transcription" in block
+        assert request["claim"] in block
+    if problem == "different_parameter":
+        assert "**Claim outcome** mortality" in block
+        assert "**Interval outcome** hospitalization" in block
+    if problem == "wrong_estimate":
+        assert "**Reported estimate** 9000" not in block
+        assert "**Proposed estimate** 9000" in block
+    if problem == "protocol_source":
+        assert "### Manuscript claim" not in block
+        assert "Claim in cited protocol" in block
+
+
+@pytest.mark.parametrize("other_review", [None, "dismissed"])
+def test_interval_section_retains_an_active_human_confirmation(workspace, other_review):
+    from support.claim_interval_fixtures import attach_claim_fixture
+    from support.medical_review_fixtures import write_json
+
+    from research_project.medical_review.audit import verify_review
+    from research_project.medical_review.importer import import_reviewer
+
+    repo, bundle_path, incoming, bundle, upstream = workspace
+    # The exclusion of a meaningful benefit justifies an optional discussion of precision.
+    request = attach_claim_fixture(
+        workspace,
+        estimate="0",
+        lo="-1",
+        hi="1",
+        claim="No conclusions can be drawn.",
+        kind="excludes_benefit",
+        lower=None,
+        upper="3",
+        interest="precision_opportunity",
+    )
+    finding = upstream["findings"][0]
+    finding["claim_text"] = request["claim"]
+    finding["finding_summary"] = "Conclusions omit the exclusion of an important benefit."
+    finding["source_objects"][0]["text_quote"] = request["claim"]
+    finding["claim_evidence_links"][0]["claim_text"] = request["claim"]
+    write_json(incoming, upstream)
+    source = import_reviewer(repo, bundle_path, incoming, profiles=["clinical_trial"])
+    pid = load_dossier(repo, source)["proposals"][0]["proposal_id"]
+    path = write_json(
+        bundle_path.with_name("precision-observation.json"),
+        {
+            "schema_version": "medical_verification_input_v2",
+            "counterevidence": [],
+            "numeric_requests": [],
+            "claim_intervals": [{**request, "finding_id": pid}],
+        },
+    )
+    checked = verify_review(repo, source, path)
+    model = build_report_model(repo, load_dossier(repo, checked))
+    assert finding["finding_summary"] in section(
+        model["rendered_markdown"], "Optional improvements"
+    )
+    claim_ev = next(
+        e for e in bundle["evidence"] if e["evidence_id"] == request["claim_source"]["evidence_id"]
+    )
+    for person, disposition in (
+        ("first-reviewer", "confirmed_concern"),
+        ("second-reviewer", other_review),
+    ):
+        if disposition is None:
+            continue
+        record_human_disposition(
+            repo,
+            checked,
+            {
+                "schema_version": "medical_human_disposition_input_v1",
+                "proposal_id": pid,
+                "human_identity": person,
+                "date": "2026-12-11T12:00:00-07:00",
+                "disposition": disposition,
+                "rationale": "Independent appraisal of the interpretation of mortality.",
+                "source_bytes_reviewed": True,
+                "locators_reviewed": True,
+                "supersedes": None,
+                "reviewed_evidence": [
+                    {k: claim_ev[k] for k in ("evidence_id", "locator", "raw_value")}
+                    | {"source_sha256": bundle["documents"][0]["sha256"]}
+                ],
+            },
+        )
+    updated = build_report_model(repo, load_dossier(repo, checked))
+    assert finding["finding_summary"] in section(
+        updated["rendered_markdown"], "Material proposed concerns"
+    )
+    assert updated["proposal_statuses"][0]["human_status"] == (
+        "conflicting_human_decisions" if other_review else "confirmed_concern"
+    )

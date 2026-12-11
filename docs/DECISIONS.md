@@ -20,6 +20,13 @@ A result can support direction and leave magnitude unresolved. Source
 review, human disposition, no-issue coverage and medical qualification
 each require their own evidence. See the [worked examples](MEDICAL_REVIEW.md#whole-confidence-interval-appraisal).
 
+Review of the initial implementation led to comparator revision
+`mccaskey_rainey_claim_interval_v2`. The revised rule checks which
+quantity a source labels as the threshold, the effect scale, and the
+sidedness of formal tests. Reports identify unconfirmed transcriptions
+and show differences between the claim and interval scopes. Archived
+results retain the rule and source inputs that produced them.
+
 ## 2026-12-06 — Statistical appraisal in medical catalogue version 2
 
 The user approved integrating every manuscript-applicable item from the supplied

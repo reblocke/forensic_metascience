@@ -60,17 +60,34 @@ def load_reading_layer(repo, run, manifest, result, dossier):
         return recorded_artifact(repo, run, manifest, relative)
 
     request = read_json(artifact("generated/medical_review/attempt_requested.json"))
+    dependencies = request["dependencies"]
     if (
         request.get("schema_version") != "medical_execution_request_v2"
+        or request.get("run_id") != run.name
+        or result.get("run_id") != run.name
         or request.get("request_id")
         != identity("medicalrequest", {k: v for k, v in request.items() if k != "request_id"})
-        or request.get("dependencies_sha256") != content_hash(request.get("dependencies"))
+        or request.get("dependencies_sha256") != content_hash(dependencies)
+        or any(manifest["effective_settings"].get(k) != v for k, v in dependencies.items())
         or result.get("request_id") != request["request_id"]
         or result.get("dependencies_sha256") != request["dependencies_sha256"]
         or result.get("status") != "completed"
         or result.get("coverage_available") is not False
     ):
         raise ValueError("Codex reading attempt binding changed.")
+    plan = read_json(artifact("processed/medical_review/review_plan.json"))
+    context = read_json(artifact("processed/medical_review/study_context.json"))
+    if (
+        content_hash(plan) != dependencies["plan_sha256"]
+        or plan != dossier["review_plan"]
+        or context != dossier["study_context"]
+        or content_hash(context) != dependencies["context_sha256"]
+        or plan.get("context_sha256") != dependencies["context_sha256"]
+        or plan.get("bundle_sha256") != dependencies["bundle_sha256"]
+    ):
+        raise ValueError(
+            "Historical review plan or study context differs from the generation request."
+        )
     lineage = read_json(artifact("generated/medical_review/reading_lineage.json"))
     version = {"medical_codex_lineage_v1": 1, "medical_codex_lineage_v2": 2}.get(
         lineage.get("schema_version")

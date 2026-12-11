@@ -314,3 +314,20 @@ def test_packet_cache_binds_the_persisted_bundle_profile_scope(workspace, explic
         )
         == packets[True]
     )
+
+
+@pytest.mark.parametrize(
+    ("field", "replacement"),
+    [("guidance_status", "approved_for_guideline_claims"), ("limitations", [])],
+)
+def test_current_packet_preserves_published_guidance_status_and_limitations(
+    workspace, field, replacement
+):
+    repo, path, *_ = workspace
+    result = prepare_packet(repo, path, qualification=None, profiles=["clinical_trial"])
+    bundle, _ = load_bundle(repo, result["bundle"])
+    plan = build_review_plan(bundle, build_study_context(bundle), None, repo)
+    packet = json.loads(result["packet"].read_bytes())
+    packet[field] = replacement
+    with pytest.raises(ValueError, match="scope changed"):
+        validate_packet_content(repo, bundle, packet, plan=plan)

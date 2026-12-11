@@ -17,7 +17,7 @@ from research_project.medical_review.numeric import scoped_evidence_ids
 from research_project.medical_review.records import content_hash, identity
 
 CHECK_ID = "inference.claim_interval"
-RULE_VERSION = "mccaskey_rainey_claim_interval_v1"
+RULE_VERSION = "mccaskey_rainey_claim_interval_v2"
 YES = "supported_across_interval"
 MIXED = "not_established"
 NO = "incompatible_at_reported_level"
@@ -268,13 +268,16 @@ def _decimal(value):
     )
 
 
+# A hyphen following a digit is a separator; the sign in '[-3, -1]' is a sign.
+NUMBER_TOKEN = re.compile(rf"(?<![\w.])({NUM})(?![\w.])", re.ASCII)
+
+
 def _numbers(text):
-    # A hyphen following a digit is a separator, whereas the sign in '[-3, -1]' is a sign.
-    return re.findall(rf"(?<![\w.])({NUM})(?![\w.])", text, re.ASCII)
+    return NUMBER_TOKEN.findall(text)
 
 
 _MEASURE_LABELS = {
-    "risk_ratio": r"RR|risk ratio|relative risk",
+    "risk_ratio": r"RR|risk ratio|relative risk(?![- ]reduction)(?![- ]increase)(?![- ]change)",
     "odds_ratio": r"OR|odds ratio",
     "hazard_ratio": r"HR|hazard ratio",
     "rate_ratio": r"IRR|rate ratio",
@@ -284,7 +287,7 @@ _MEASURE_LABELS = {
 }
 
 
-def _matches_measure(text, measure):
+def _matches_measure(text, measure, *, require_label=False):
     normalized = text.replace("_", " ")
     labels = {
         m
@@ -294,12 +297,14 @@ def _matches_measure(text, measure):
             for label in pattern.split("|")
         )
     }
-    # Check recognized labels. A table heading may be cited separately from prose context.
+    if not labels:
+        return not require_label
+    # Labels also distinguish a ratio from its logarithm.
     if measure in LOG_RATIO:
-        return not labels or (
-            labels == {measure[4:]} and re.search(r"\blog(?:arithm(?:ic)?)?[- (]", normalized, re.I)
+        return labels == {measure[4:]} and bool(
+            re.search(r"\blog(?:arithm(?:ic)?)?[- (]", normalized, re.I)
         )
-    return (not labels or labels == {measure}) and not re.search(
+    return labels == {measure} and not re.search(
         r"\blog[- (](?:RR|OR|HR|IRR|risk|odds|hazard|rate)\b", normalized, re.I
     )
 
@@ -317,8 +322,8 @@ def _ci_transcription(ci, text, scope):
         re.I,
     ):
         return "The effect display uses percent where the claim specifies percentage points."
-    if not _matches_measure(text, measure):
-        return "The display labels a different effect measure or transformation."
+    if not _matches_measure(text, measure, require_label=measure in RATIO | LOG_RATIO):
+        return "The display does not identify the stated effect measure and transformation."
     if ci["type"] != "confidence" or re.search(
         r"\b(?:credible|prediction|tolerance) interval|"
         r"limits of agreement|simultaneous band",
@@ -424,6 +429,12 @@ def compare_interval(ci, region):
         return GAP
 
 
+BOUND_OPS = {
+    "lower": (r"more than|greater than|above|>", r"at least|>=|≥"),
+    "upper": (r"less than|below|<", r"at most|<=|≤"),
+}
+
+
 def _stated_bound_matches(req, side, threshold):
     """Bind a stated magnitude to the operator, quantity and units in the anchored claim."""
     reg, scope = req["region"], req["claim_scope"]
@@ -435,12 +446,8 @@ def _stated_bound_matches(req, side, threshold):
     ):
         return False
     # Match narrow affirmative forms. Unrecognized wording remains open to source review.
-    ops = {
-        "lower": (r"more than|greater than|above|>", r"at least|>=|≥"),
-        "upper": (r"less than|below|<", r"at most|<=|≤"),
-    }
     inclusive = reg[f"{side}_inclusive"]
-    native_op = ops[side][inclusive]
+    native_op = BOUND_OPS[side][inclusive]
     measure = scope["measure"]
     label = _MEASURE_LABELS.get(measure, "")
     if label and measure in RATIO:
@@ -454,7 +461,7 @@ def _stated_bound_matches(req, side, threshold):
         if match and _decimal(match[1]) == threshold:
             return True
     # "More than a 10% reduction" compares the reduction magnitude with 10, hence RR < 0.90.
-    magnitude_op = ops["lower"][inclusive]
+    magnitude_op = BOUND_OPS["lower"][inclusive]
     start = rf"(?:{magnitude_op})\s*(?:an?\s+)?({NUM})\s*"
     if measure == "risk_ratio" and not re.search(r"\babsolute\b", claim, re.I):
         for m in re.finditer(
@@ -471,14 +478,30 @@ def _stated_bound_matches(req, side, threshold):
         unit = re.escape(scope["units"])
         if scope["units"] == "percentage points":
             unit = r"(?:(?:percentage|percent)[- ]points?|pp)"
-        quantity = r"(?:reduction|increase|difference|benefit|harm)"
-        phrase = (
-            rf"\b{quantity}\s+(?:(?:was|is|of)\s+)?(?:{native_op})\s*"
-            rf"({NUM})\s*(?:{unit})(?!\w)"
+        # A signed difference uses the native-scale operator. A reduction/increase
+        # is generally stated as a positive magnitude, even if the difference is negative.
+        prefix = r"\b(difference|benefit|harm|reduction|increase)\s+(?:(?:was|is|of)\s+)?"
+        direct = re.search(prefix + rf"(?:{native_op})\s*({NUM})\s*(?:{unit})(?!\w)", claim, re.I)
+        if direct and direct[1].lower() == "difference" and _decimal(direct[2]) == threshold:
+            return True
+        magnitude = re.search(
+            prefix + rf"(?:{magnitude_op})\s*({NUM})\s*(?:{unit})(?!\w)", claim, re.I
         )
-        for m in re.finditer(phrase, claim, re.I):
-            if _decimal(m[1]) == threshold:
-                return True
+        if not magnitude or _decimal(magnitude[2]) != abs(threshold):
+            return False
+        quantity = magnitude[1].lower()
+        if quantity in {"benefit", "harm"}:
+            return reg["kind"] == "quantitative_" + quantity
+        if quantity in {"reduction", "increase"}:
+            contrast = scope["contrast"].casefold()
+            active = r"(?:active(?: treatment)?|treatment|intervention)"
+            if re.fullmatch(rf"{active} minus control", contrast):
+                increases_contrast = quantity == "increase"
+            elif re.fullmatch(rf"control minus {active}", contrast):
+                increases_contrast = quantity == "reduction"
+            else:
+                return False
+            return increases_contrast == (side == "lower")
     return False
 
 
@@ -561,10 +584,15 @@ def _region_issue(req, quotes, null):
             re.I,
         ):
             return "The cited passage does not establish a clinical threshold."
-        # Only the sentence stating the threshold can supply its number and units.
+        # Separate a stated margin from an observed result even within one sentence.
         threshold_text = " ".join(
             part
-            for part in re.split(r"[;\n]|(?<=[.!?])\s+", threshold_text)
+            for part in re.split(
+                r"[;\n]|(?<=[.!?])\s+|(?:,?\s+(?:and|but|whereas|while|although)\s+|,\s+)"
+                r"(?=(?:the|an?|we|our|observed|estimated)\b)",
+                threshold_text,
+                flags=re.I,
+            )
             if re.search(
                 r"\b(?:threshold|margin|MCID|meaningful|important|consequential|"
                 r"negligible|unacceptable|equivalen(?:ce|t))",
@@ -581,21 +609,47 @@ def _region_issue(req, quotes, null):
         if units == "percentage points":
             unit = r"(?:percentage|percent)[- ]points?|pp\b"
         # Bind numbers to their units; an unrelated duration or baseline is not a margin.
-        nums = set()
+        margins = {}
         for match in re.finditer(
             rf"(?<![\w.])({NUM}(?:\s*(?:,|and|to|–)\s*{NUM})*)\s*(?:{unit})(?!\w)",
             threshold_text,
             re.I,
         ):
-            nums.update(_decimal(n) for n in _numbers(match[1]))
-        if units in {"ratio", "log ratio"}:
+            for token in NUMBER_TOKEN.finditer(match[1]):
+                start = match.start(1) + token.start()
+                margins[(start, start + len(token[0]))] = _decimal(token[0])
+        if units in {"ratio", "log ratio"} and _matches_measure(
+            threshold_text, req["claim_scope"]["measure"], require_label=True
+        ):
             label = _MEASURE_LABELS.get(req["claim_scope"]["measure"].removeprefix("log_"), "")
             for match in re.finditer(
                 rf"(?:{label}|margin|threshold)\s*(?:of|=|<|>)?\s*({NUM})", threshold_text, re.I
             ):
-                nums.add(_decimal(match[1]))
-        if any(v is not None and v not in nums for v in bounds.values()):
-            return "The numerical region is not supported by its cited threshold or explicit claim."
+                margins[match.span(1)] = _decimal(match[1])
+        for bound in bounds.values():
+            if bound is None:
+                continue
+            # A threshold on the opposite side may be an asymmetric harm/benefit margin.
+            # Multiple values on the same side do not identify one applicable threshold.
+            candidates = {
+                v for v in margins.values() if v is not None and (v - null) * (bound - null) > 0
+            }
+            if candidates != {bound}:
+                return "The cited threshold and units do not identify a unique applicable margin."
+        if kind in {"important_benefit", "important_harm"}:
+            # An explicit native-scale criterion resolves strict vs inclusive equality.
+            side = "lower" if bounds["lower"] is not None else "upper"
+            for op_side, alternatives in BOUND_OPS.items():
+                for inclusive, operator in enumerate(alternatives):
+                    for match in re.finditer(
+                        rf"(?:{operator})\s*({NUM})(?!\w|\.\d)", threshold_text, re.I
+                    ):
+                        if margins.get(match.span(1)) == bounds[side] and (
+                            side != op_side or reg[f"{side}_inclusive"] != bool(inclusive)
+                        ):
+                            return (
+                                "The proposed boundary disagrees with the cited clinical criterion."
+                            )
     if kind == "noninferiority" or ctx["formal"]:
         if (
             kind not in {"noninferiority", "equivalence"}
@@ -619,7 +673,9 @@ def _region_issue(req, quotes, null):
             or not re.search(
                 r"(?:prespecified|pre-specified|before (?:unblinding|outcome access))", method
             )
-            or not re.search(rf"(?:alpha|α)\s*=?\s*{re.escape(ctx['alpha'])}(?![\d.])", method)
+            or not re.search(rf"(?:alpha|α)\s*=?\s*{re.escape(ctx['alpha'])}(?!\d|\.\d)", method)
+            or re.search(r"two[- ]sided\s+(?:alpha|α)", method)
+            or not re.search(r"one[- ]sided|\bTOST\b", method, re.I)
         ):
             return "The timing of the margin or the declared test alpha is unresolved."
         ci = req["interval"]
@@ -632,7 +688,7 @@ def _region_issue(req, quotes, null):
         elif (
             kind == "noninferiority"
             and ctx["construction"] == "one_sided"
-            and ci["sides"] != "two_sided"
+            and ci["sides"] == ("lower_bound" if bounds["lower"] is not None else "upper_bound")
             and re.search(r"one[- ]sided", method)
         ):
             required = 100 * (1 - alpha)

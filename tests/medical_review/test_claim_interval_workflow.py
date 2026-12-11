@@ -259,3 +259,52 @@ def test_interval_check_finding_cannot_bypass_deterministic_extraction(workspace
     envelope["associations"][0]["check_ids"] = ["inference.effects", "inference.claim_interval"]
     with pytest.raises(ValueError, match="requires its own scoped extraction"):
         validate_generation(workspace[0], envelope, bundle, packet, version=2)
+
+
+@pytest.mark.parametrize("change", ["supported", "scope", "origin", "unlinked"])
+def test_archived_projection_keeps_local_proposal_authority_bound_to_assessment(tmp_path, change):
+    import hashlib
+
+    from support.claim_interval_fixtures import claim_fixture
+
+    from research_project.medical_review.claim_interval import assess_claim
+    from research_project.medical_review.claim_interval_records import (
+        restore_projection,
+        snapshot_projection,
+    )
+    from research_project.medical_review.records import content_hash, identity
+
+    req, bundle, plan = claim_fixture(**({"lo": "4", "hi": "6"} if change == "supported" else {}))
+    plan["checks"][0]["reviewer"] = "statistical_interpretation"
+    base = assess_claim(req, bundle, plan)
+    dossier = dict(
+        repo_root=tmp_path, bundle=bundle, review_plan=plan, study_context={}, proposals=[]
+    )
+    run = tmp_path / "synthetic"
+    # Simulate a prior projector that emitted a local concern for this assessment.
+    snapshot = snapshot_projection(dossier, [{**base, "classification": "not_established"}], run)
+    p, r = snapshot["proposals"][0], snapshot["results"][0]
+    r["classification"] = base["classification"]
+    if change == "supported":
+        assert base["classification"] == "supported_across_interval"
+    elif change == "scope":
+        p["study_id"] = "a different study"
+    elif change == "origin":
+        p["origin"]["rule_sha256"] = "0" * 64
+    else:
+        r["proposal_ids"] = []
+    r["proposal_sha256"] = {key: content_hash(p) for key in r["proposal_ids"]}
+    r["result_id"] = identity(
+        "medicalclaiminterval", {k: v for k, v in r.items() if k != "result_id"}
+    )
+    archived = b"a prior projector"
+    with pytest.raises(ValueError, match="authority|references"):
+        restore_projection(
+            dossier,
+            [base],
+            run,
+            snapshot,
+            digest=content_hash(snapshot),
+            code=archived,
+            code_sha256=hashlib.sha256(archived).hexdigest(),
+        )

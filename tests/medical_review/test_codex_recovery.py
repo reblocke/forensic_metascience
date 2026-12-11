@@ -105,6 +105,8 @@ def test_recovery_rejects_reregistered_plan_with_wrong_request_digest(workspace,
     write_json(path, plan)
     register_modified(parent, path)
     with pytest.raises(ValueError, match="plan"):
+        load_dossier(workspace[0], parent)
+    with pytest.raises(ValueError, match="plan"):
         import_codex(workspace[0], parent)
 
 

@@ -223,6 +223,28 @@ def test_interval_source_review_requires_role_specific_fields_and_keeps_concern_
     claim_row.update({k: interval_row[k] for k in ("evidence_id", "locator", "raw_value")})
     with pytest.raises(ValueError):
         record_input_review(repo, run, wrong_role)
+    if expected == "not_established":
+        invented = "Treatment eliminated all mortality."
+        request = {**result["request"], "claim": invented}
+        more = write_json(
+            workspace[1].with_name("unmatched-claim.json"),
+            {
+                "schema_version": "medical_verification_input_v2",
+                "counterevidence": [],
+                "numeric_requests": [],
+                "claim_intervals": [request],
+            },
+        )
+        next_run = verify_review(repo, run, more)
+        added = load_dossier(repo, next_run)["claim_interval_results"][-1]
+        assert added["classification"] == "cannot_assess"
+        attempted = copy.deepcopy(data)
+        attempted["result_id"] = added["result_id"]
+        next(row for row in attempted["field_bindings"] if row["field"] == "claim")["value"] = (
+            invented
+        )
+        with pytest.raises(ValueError, match="claim.*passage"):
+            record_input_review(repo, next_run, attempted)
     path = record_input_review(repo, run, data)
     model = build_report_model(repo, dossier)
     assert model["claim_interval_input_reviews"] == [json.loads(path.read_text())]

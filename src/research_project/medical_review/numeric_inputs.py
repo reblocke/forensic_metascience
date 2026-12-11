@@ -94,7 +94,18 @@ def required_claim_fields(result: dict[str, Any]) -> dict[str, tuple[Any, str]]:
     return fields
 
 
-def _record(data: dict[str, Any], dossier: dict[str, Any]) -> dict[str, Any]:
+def literal_claim_source(result: dict[str, Any]) -> dict[str, Any] | None:
+    """Return the cited passage when it contains the exact proposed claim once."""
+    claim = result["request"]["claim"]
+    return next(
+        (a for a in result["anchors"] if a["role"] == "claim" and a["quote"].count(claim) == 1),
+        None,
+    )
+
+
+def _record(
+    data: dict[str, Any], dossier: dict[str, Any], *, new_attestation: bool = False
+) -> dict[str, Any]:
     if set(data) != INPUT_FIELDS or data["schema_version"] not in (
         "medical_numeric_input_review_input_v1",
         CLAIM_INPUT,
@@ -106,6 +117,8 @@ def _record(data: dict[str, Any], dossier: dict[str, Any]) -> dict[str, Any]:
     if len(results) != 1:
         raise ValueError("Numeric input review requires one exact executed result.")
     result = results[0]
+    if is_claim and new_attestation and literal_claim_source(result) is None:
+        raise ValueError("The transcribed claim must match the cited passage for input review.")
     for key in ("human_identity", "date", "rationale"):
         if not isinstance(data[key], str) or not data[key].strip():
             raise ValueError(
@@ -218,7 +231,7 @@ def record_input_review(repo_root: Path, source_run: Path, data: dict[str, Any])
     """Record explicit source-semantic attestation; never rewrite result or method receipt."""
     repo = repo_root.resolve()
     dossier = load_dossier(repo, source_run)
-    record = _record(data, dossier)
+    record = _record(data, dossier, new_attestation=True)
     root = private_path(
         repo,
         PRIVATE_SOURCES / dossier["bundle"]["study_id"] / "numeric_input_reviews",
