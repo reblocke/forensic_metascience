@@ -175,6 +175,10 @@ def test_freeze_uses_canonical_run_and_preserves_raw_plan_and_code(workspace):
     assert manifest["effective_settings"]["allow_llm"] is False
     assert (run / "generated/medical_evaluation/raw/plan_input.json").read_bytes() == raw
     assert (run / "generated/medical_evaluation/code/evaluation.py").is_file()
+    catalogue = json.loads((repo / "config/medical_review/check_catalogue.json").read_bytes())
+    crosswalk = catalogue["rule_provenance"]["statistical_appraisal"]
+    archived = run / "generated/medical_evaluation/sources" / crosswalk["path"]
+    assert hashlib.sha256(archived.read_bytes()).hexdigest() == crosswalk["sha256"]
     assert (
         run
         / "generated/medical_evaluation/sources/prompts/medical_review/strong_single_reviewer.txt"

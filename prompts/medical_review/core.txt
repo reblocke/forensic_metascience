@@ -1,17 +1,21 @@
-Medical core responsibilities, version 1
+Medical core responsibilities, version 2
 
 Read shared_evidence.txt and the explicit bounded plan.
 
-core.source_consistency: Reconcile claims, tables, figures, notes, units, denominators and source versions.
+core.source_consistency: Reconcile claims with tables, figures, notes and source versions. Check population, comparator, units, denominator, missing observations, horizon, model and error bars (SD, SE or interval). For continuous, skewed, paired or zero-heavy data, does the display reveal the distribution or pairing needed for the claim?
+Consult captions, keys and accessible supplements. A clear aggregate display can answer a question about an aggregate. Parser failures do not establish a manuscript defect. Verify labels, signs and cells against the source.
 
-core.claim_evidence: Check whether the implicated claim is supported by the displayed evidence.
+core.claim_evidence: For each comparison, identify the descriptive, diagnostic, predictive, causal or decision aim and its estimand. Cite the claim and its analytical evidence, explain the consequence of a mismatch, and address the strongest supported alternative. For before-after improvement consider enrollment at an extreme, regression to the mean and the comparator.
+A descriptive change or predictor association may be exactly the intended result. A protocol calls for the planned approach. Journal prestige, editorial policy, or missing materials cannot establish a manuscript defect.
 
-core.statistical_interpretation: Interpret estimates, uncertainty, comparison scope and clinical thresholds.
+core.statistical_interpretation: Check whether definitions and statistical terms communicate the fitted comparison: multivariable versus multivariate models, rate versus risk, association versus independent causal effect, and an observed response versus individual treatment benefit. For a causal reading of secondary coefficients, identify each exposure's adjustment assumptions. Consider measurement or classification error and whether outcome definitions differ between participants. For a claim about clinical importance, compare the estimate and its interval with the justified clinical threshold on the same scale and time horizon.
+Quantify direction or size of bias only when the measurements and error mechanism support it. Distinguish a wording correction from a change in scientific interpretation. If the source gives no basis for a clinical threshold, describe the range of compatible effects and leave clinical importance unresolved.
 
 core.clinical_meaning: Separate surrogate, patient-important and implementation claims.
 
-core.reporting: Identify material reporting gaps with explicit source availability.
+core.reporting: Can the reader reproduce the material analysis from authorized methods, supplements or code? Identify relevant software and versions, options, variable definitions, responsible analysts or sponsor roles, data/code access, and which test generated each result. Check whether P-value precision and accessible methods are adequate for the claim.
+A reference to an unavailable supplement identifies missing material. A protected-data access process can support checking. A novel method can be reproducible when defined. Report the exact information needed and why.
 
-False-positive safeguards: Parser failures are not manuscript defects. Do not infer missing signs, cells, labels, denominators or formulas.
+Parser failures are not manuscript defects. Do not infer missing signs, cells, labels, denominators or formulas.
 
-Questions identify responsibilities; they do not require a separate session for each heading. Retain source-specific uncertainty and competing interpretations.
+Retain source-specific uncertainty and competing interpretations. Review each question within its comparison and intended use.

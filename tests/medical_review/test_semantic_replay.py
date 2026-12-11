@@ -11,10 +11,159 @@ from support.medical_review_fixtures import write_json
 from research_project.inspect_sr.records import evidence_id, source_version_id
 from research_project.medical_review.audit import load_dossier, verify_review
 from research_project.medical_review.bundle import chronology_relation
+from research_project.medical_review.context import build_study_context
 from research_project.medical_review.reporting import build_report_model, render_review
+from research_project.medical_review.routing import build_review_plan
 from research_project.medical_review.runner import run_review
 
 CASES = [
+    {
+        "name": "pooled_clinical_threshold",
+        "profile": "systematic_review_meta_analysis",
+        "check": "core.statistical_interpretation",
+        "field": "effect_scale",
+        "problem": (
+            "We claim no important difference in 90-day risk. Our justified margin is ±5 "
+            "percentage points. The pooled difference was 0 points (95% CI −12 to +8)."
+        ),
+        "control": (
+            "Our justified margin is ±5 percentage points for 90-day risk. The pooled "
+            "difference was 0 points (95% CI −2 to +3), within the stated margins."
+        ),
+        "concern": "The interval includes important differences in either direction.",
+        "repair": "Report the range of important differences compatible with the interval.",
+        "safeguard": "clinical threshold",
+    },
+    {
+        "name": "target_effect",
+        "profile": "clinical_trial",
+        "check": "inference.sample_size",
+        "field": "estimand",
+        "problem": (
+            "The pilot difference of 10 points was the sole target. We claim 90% power for a "
+            "clinically important difference of 3 points."
+        ),
+        "control": (
+            "We designed the trial for the prespecified important difference of 3 points. The "
+            "pilot informed the control event rate."
+        ),
+        "concern": (
+            "Power calculated for a 10-point difference does not establish power for the "
+            "3-point difference in the claim."
+        ),
+        "repair": "Identify the effect used for planning and justify its clinical meaning.",
+        "safeguard": "fixed cohort",
+    },
+    {
+        "name": "cutpoint",
+        "profile": "observational_rwd",
+        "check": "inference.variable_representation",
+        "field": "threshold",
+        "problem": (
+            "We tried every glucose cutpoint and chose 140 because it gave the smallest "
+            "mortality P value. We report the nominal interval as prespecified."
+        ),
+        "control": (
+            "Glucose above 140 defined eligibility in the dated protocol. Glucose within the "
+            "eligible range was modeled continuously."
+        ),
+        "concern": (
+            "The reported interval ignores selection of the mortality cutpoint using the same "
+            "outcomes."
+        ),
+        "repair": (
+            "Report the search and its uncertainty or validate the selected threshold in "
+            "independent data."
+        ),
+        "safeguard": "eligibility",
+    },
+    {
+        "name": "normality_branch",
+        "profile": "clinical_trial",
+        "check": "inference.procedure_estimand",
+        "field": "estimand",
+        "problem": (
+            "The target was mean spending. A Shapiro-Wilk result triggered substitution of a "
+            "rank-sum test, which we interpret as a difference in mean dollars."
+        ),
+        "control": (
+            "The target was mean spending. We used a prespecified difference in means with "
+            "patient-level bootstrap intervals. Shapiro-Wilk was descriptive."
+        ),
+        "concern": (
+            "The reported rank comparison does not estimate the stated arithmetic mean "
+            "difference in spending."
+        ),
+        "repair": (
+            "Estimate the prespecified mean difference with uncertainty appropriate to the "
+            "sampling design."
+        ),
+        "safeguard": "diagnostics",
+    },
+    {
+        "name": "repeated_encounters",
+        "profile": "observational_rwd",
+        "check": "inference.dependence",
+        "field": "observation_unit",
+        "problem": (
+            "We resampled 4000 visits independently for the confidence interval. Each of 400 "
+            "sampled patients contributed ten correlated visits."
+        ),
+        "control": (
+            "We resampled 400 patients for the confidence interval and retained all ten visits "
+            "together within each sampled patient."
+        ),
+        "concern": (
+            "Visit-level resampling breaks the dependence among repeated observations from the "
+            "same sampled patient."
+        ),
+        "repair": "Estimate uncertainty using the independent sampling units.",
+        "safeguard": "patient-level",
+    },
+    {
+        "name": "odds_and_risk",
+        "profile": "clinical_trial",
+        "check": "inference.effects",
+        "field": "effect_scale",
+        "problem": (
+            "Adjusted odds ratio 0.70. From this coefficient alone we conclude that 90-day "
+            "mortality risk is 30 percent lower."
+        ),
+        "control": (
+            "Adjusted odds ratio 0.70. Separately standardized 90-day risks were 0.24 and 0.30, "
+            "giving a risk ratio of 0.80."
+        ),
+        "concern": (
+            "The authors interpret a reduction in conditional odds as the same proportional "
+            "reduction in cumulative risk."
+        ),
+        "repair": (
+            "Report the odds contrast or estimate risks for the target population and time horizon."
+        ),
+        "safeguard": "standardized risks",
+    },
+    {
+        "name": "absolute_risk_or_ranking",
+        "profile": "prediction_model",
+        "check": "prediction.performance",
+        "field": "intended_use",
+        "problem": (
+            "Our only validation measure was AUROC 0.82. Therefore our individual 1-year "
+            "absolute risk estimates are accurate."
+        ),
+        "control": (
+            "We evaluated only the ranking of 1-year risk. AUROC was 0.82. Absolute "
+            "probabilities and treatment decisions were outside the aim."
+        ),
+        "concern": (
+            "Discrimination alone does not establish calibration of the claimed absolute "
+            "probabilities."
+        ),
+        "repair": (
+            "Evaluate calibration over the supported risk range or narrow the claim to ranking."
+        ),
+        "safeguard": "ranking",
+    },
     {
         "name": "time_zero",
         "profile": "observational_rwd",
@@ -243,6 +392,83 @@ def test_paired_supplied_responses_retain_scope_and_do_not_invent_control_concer
     assert model["review_complete"] is False and model["review_coverage_available"] is False
     assert model["official_assessment"] is None and model["synthesis_disposition"] is None
     assert not (repo / "data/private/inspect_sr").exists()
+
+
+@pytest.mark.parametrize("role", ["manuscript", "protocol"])
+@pytest.mark.parametrize("history", ["undated", "cover-date", "embedded", "conflicting"])
+def test_protocol_prespecification_retains_the_comparisons_chronology_gap(workspace, history, role):
+    repo, path, incoming, bundle, upstream = workspace
+    text = "Version 1 specifies mortality at day 90."
+    if history in {"embedded", "conflicting"}:
+        text += " The amendment log records approval on March 1 and first outcome access on May 1."
+    doc, ev = add_source(
+        repo,
+        bundle,
+        "design",
+        text,
+        role=role,
+        date="2025-04-01" if history == "cover-date" else None,
+    )
+    bundle.update(documents=[doc], evidence=[ev], planned_checks=[], profile_ids=["clinical_trial"])
+    bundle["comparisons"] = [
+        {"study_id": "synthetic", "comparison_id": name, "profile_ids": ["protocol"]}
+        for name in ("primary", "secondary")
+    ]
+    reported = {
+        "status": "conflicting" if history == "conflicting" else "known",
+        "value": (
+            {"timing_relative_to_outcome_access": "before"}
+            if history in {"embedded", "conflicting"}
+            else "prespecified"
+        ),
+        "evidence_ids": [ev["evidence_id"]],
+    }
+    bundle["comparison_context_fields"] = {
+        "primary": {"prespecified_exploratory": {"reported": reported}}
+    }
+    write_json(path, bundle)
+    upstream["findings"] = []
+    write_json(incoming, upstream)
+    run = run_review(repo, path, backend="replay", input_path=incoming)
+    report = build_report_model(repo, load_dossier(repo, run))
+    checks = {(r["comparison_id"], r["check_id"]): r for r in report["coverage"]}
+    for comparison in ("primary", "secondary"):
+        timing = checks[comparison, "trial.prespecification"]
+        available = history == "embedded" and comparison == "primary"
+        assert timing["verification_available"] == available
+        assert ("outcome access" in str(timing["required_source_gaps"])) == (not available)
+        assert timing["assessment"] == ("not_assessed" if available else "cannot_verify")
+        assert checks[comparison, "inference.sample_size"]["verification_available"]
+    assert report["review_coverage_available"] is False
+
+
+def test_embedded_manuscript_history_uses_its_cited_passage(workspace):
+    repo, _, _, bundle, _ = workspace
+    _, primary = add_source(
+        repo, bundle, "protocol-paper", "The amendment followed outcome access."
+    )
+    _, other = add_source(
+        repo, bundle, "appendix", "Outcomes were accessed on May 1.", role="supplement"
+    )
+    for evidence, available in [(other, False), (primary, True)]:
+        supplied = {
+            "synthetic": {
+                "prespecified_exploratory": {
+                    "reported": {
+                        "status": "known",
+                        "value": {"timing_relative_to_outcome_access": "after"},
+                        "evidence_ids": [evidence["evidence_id"]],
+                    }
+                }
+            }
+        }
+        plan = build_review_plan(
+            bundle, build_study_context(bundle, supplied), ["clinical_trial", "protocol"], repo
+        )
+        row = next(c for c in plan["checks"] if c["check_id"] == "trial.prespecification")
+        assert "manuscript" in row["required_source_role_groups"][1]
+        assert row["verification_available"] == available
+        assert row["assessment"] == ("not_assessed" if available else "cannot_verify")
 
 
 @pytest.mark.parametrize("available", [False, True], ids=["missing-amendment", "dated-amendment"])

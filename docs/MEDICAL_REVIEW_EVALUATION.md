@@ -48,6 +48,47 @@ runs by design. Until sufficient evidence and an approved decision exist, the
 feature remains opt-in and medically unqualified. Synthetic acceptance fixtures
 provide engineering evidence only. No live evaluation is started by this file.
 
+## Comparing statistical appraisal versions
+
+The version comparison measures the effect of the whole medical-review release
+on the same studies. The releases differ in statistical questions, comparison
+routing, protocol handling, source assignments and packet content. A difference
+in performance can reflect any of these changes. Within each revision the strong
+single reviewer and the medical adaptation both receive that revision's catalogue.
+
+1. Freeze a plan in each revision's checkout. The catalogue-v1 baseline for
+   this change is `8af2358a5cbf3e5b063330090ee372dbcef9b50d`. Record the
+   revised commit and both catalogue and prompt hashes. Use distinct evaluation
+   IDs and the same previously unseen study groups, comparison profiles, source
+   versions and bytes, evidence-access track, repetitions, model and runtime
+   settings. Record actual access, failures and departures. Keep the existing
+   conditions identified in each plan.
+2. Have assessors establish a common source-linked reference ledger, including
+   clean scopes and material concerns, before they see candidate results. Bind
+   the same reference content and local reference IDs to each frozen plan.
+   Run the medical-adaptation condition in each version. A coordinator
+   interleaves the existing blinded assessment packets from both revisions
+   under opaque IDs and keeps their mapping privately. Apply the same
+   disposition rules to both versions, retain independent reviews and
+   disagreements, and record verification and revision time. Freeze the
+   decision criteria before either version is unblinded.
+3. Use each checkout's evaluation chain through `evaluation-analyze`. Match
+   the released medical-adaptation records across versions by case, source
+   versions and hashes, track, repetition and stage. Preserve study dependence,
+   every attempt and missing outcomes. The within-plan paired table compares
+   different conditions. Use the following outputs for the version contrast.
+
+| Outcome | Source and interpretation |
+|---|---|
+| Important problems found | In `findings_by_attempt_stage.csv`, report important reference issues detected over the common adjudicated important-reference count. Preserve unresolved importance and unsupplied stages. |
+| Unsupported criticisms | In the same table, report `unsupported_records` per attempt and stage, including clean cases. Report unresolved and optional criticisms separately. |
+| Reviewer time | In `effort_by_view_phase.csv`, report verification and revision seconds separately for each view and assessment phase, including unknown-time counts. Timing belongs to the view and phase. Duplicating it across individual findings or retries would overcount effort. |
+
+Report paired case-level differences for each outcome alongside baseline and
+revised values. Synthetic problem/control pairs can verify routing, evidence
+retention and reporting. Estimating the change in reviewer performance requires
+the held-out corpus and blinded human judgments.
+
 ## Implemented plan boundary
 
 `medical_evaluation_plan_input_v1` declares an `evaluation_id`, positive revision,
@@ -65,6 +106,11 @@ declaring supplement access without a verified adapter is refused. The two
 adapted full-bundle conditions receive identical supplied source sets. Upstream
 is explicitly unmatched when it lacks any of those sources. Source equivalence
 does not establish extraction fidelity or executable backend compatibility.
+
+Each adapted packet assigns versions to a study or comparison only when its
+report links identify that scope and the version is staged on that track.
+A multi-study report with a pending mapping stays in the track's source
+inventory. Reviewing the mapping makes it eligible for the linked scopes.
 
 Dependent reports are grouped using declared study families, canonical study and
 report identities, and exact source content hashes. Development and held-out
@@ -212,14 +258,23 @@ runtime declarations, and exact original/upstream-path aliases. Staged aliases
 are not inserted into old bundles and raw outputs are not rewritten. A later
 candidate-ingestion adapter must bind citations to this recorded map explicitly.
 
-The single-reviewer and medical-adaptation packets use the same public clinical
-questions and safeguards. They do not copy document-derived context fields,
-bundle check overrides/rationales, or source-reference evidence quotes. Reviewers
-must reconstruct the study and applicability from the staged sources; the
-declared routing-profile union is a hint, preserving mixed aims without copying
-source reconstruction. The single-reviewer retains its strong prompt;
-the adaptation retains its medical modules, counterevidence/editor instructions.
-Public instructions and pinned output schema/license are byte-preserved.
+The single-reviewer and medical-adaptation packets use the questions,
+safeguards and permitted source roles for each comparison in the frozen review
+plan. An evaluation case selects its study designs. The bundle or comparison
+can designate the protocol stage, which directs the reviewer to the planned
+methods. Both conditions receive the same public scope on each evidence track.
+
+In `medical_evaluation_reviewer_scope_v2`, each check references a scope. Its
+entry gives the parent study, report or protocol stage, and eligible source
+versions actually staged on that track. A scope has an empty list when the
+track lacks a linked version or the study mapping still needs review. The
+numeric study and comparison aliases follow declaration order in their
+respective private bundle lists.
+Reviewers reconstruct applicability from the staged materials. Operator
+interpretations, local scope labels, source gaps and reference judgments stay
+in the private records. The single reviewer receives its own prompt and the
+adaptation receives its medical modules and counterevidence/editor instructions.
+Both retain the pinned output schema and license.
 
 Original-comparator packets retain only their source input/index and exact pinned
 upstream schema, license and reference prompts. Those templates are not the full

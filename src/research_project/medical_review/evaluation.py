@@ -24,7 +24,7 @@ from research_project.medical_review.records import (
     read_json,
     write_json,
 )
-from research_project.medical_review.routing import build_review_plan
+from research_project.medical_review.routing import APPRAISAL_CROSSWALK, build_review_plan
 from research_project.run_manifest import create_run, update_run
 
 CONDITIONS = ("strong_single_reviewer", "original_reviewer", "medical_adaptation")
@@ -264,6 +264,7 @@ def prepare_evaluation_plan(repo_root: Path, data: dict[str, Any]) -> dict[str, 
         for i in group:
             cases[i]["analysis_unit_id"] = unit
     assets = {
+        APPRAISAL_CROSSWALK,
         "prompts/medical_review/strong_single_reviewer.txt",
         "config/medical_review/upstream/provenance.json",
         "config/medical_review/check_catalogue.json",

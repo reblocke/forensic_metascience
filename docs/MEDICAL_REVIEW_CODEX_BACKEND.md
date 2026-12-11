@@ -155,14 +155,28 @@ version-1 lineage retains whole-unit matching.
 Every uniquely resolvable citation, including retained legacy upstream paths,
 must belong to the finding's declared study and comparison report scope.
 
-The packet allowlists source text, source/version identities, scope IDs and public
-catalogue questions/safeguards. Operator reconstruction annotations, human
+The version-2 packet allowlists source text, source/version identities, scope IDs,
+public catalogue questions and safeguards, the review stage and the permitted
+source roles for each check. Operator reconstruction annotations, human
 identities, dispositions, private filesystem paths and benchmark records are not
 copied into model context. Existing source-document privacy checks run before
 extraction. Missing sources, unsupported profiles and parser/visual limitations
 remain explicit. Packet validation re-extracts the supplied sources and checks
 public scope/questions, rather than trusting packet claims. Preparation and exact
 quote matching do not verify source semantics, tables, figures or reading order.
+
+Preparation includes the resolved bundle-level profiles in the cache key.
+Selecting a design preserves the bundle's protocol stage. A comparison can
+also designate that stage for its own questions.
+Repeating an identical profile flag reuses the same preparation. Supplying an
+explicit bundle-level design and inheriting that design from a comparison
+produce distinct indexed bundles, even when the reviewer receives identical
+questions. Each authorization template references the exact indexed bundle.
+
+Offline recovery reads the plan registered in the parent run's manifest for
+both default and custom private output directories. It checks the packet fields
+for the version originally sent and verifies the generation request's plan,
+bundle, context and packet hashes. New preparations use version 2.
 
 An absent qualification can be used only through the Python helper for offline
 synthetic packet tests. It does not qualify a packet for the CLI/live runner.
@@ -269,6 +283,14 @@ Recovery creates a separate private run with versioned transformation and parent
 manifest hashes. The failed parent and original generation stay unchanged. Exact
 repetition reuses only a validated recovery; changed code produces a new recovery
 identity. Dossier loading reconstructs citations, associations and import lineage.
+
+After a medical catalogue revision, offline recovery matches the packet's
+questions and scopes against the generation's registered review plan. The
+request binds its digest, bundle and context. The derived import uses that same
+plan for proposal provenance and coverage. For a fresh reading, prepare the
+original source bundle with the current catalogue, qualification and packet-bound
+authorization. An over-budget packet is refused before its extracted files are
+published.
 
 Exact excerpts require a unique packet unit and one literal match, including
 Unicode and overlapping-occurrence checks. Unit and quotation hashes plus zero-based

@@ -1,4 +1,4 @@
-Medical trial responsibilities, version 1
+Medical trial responsibilities, version 2
 
 Read shared_evidence.txt and the explicit bounded plan.
 
@@ -12,8 +12,9 @@ trial.analysis_population: Separate ITT, per-protocol and as-treated contrasts a
 
 trial.intercurrent_events: Inspect crossover, adherence, contamination and missing outcomes.
 
-trial.prespecification: Compare prespecified and exploratory analyses using dated source evidence.
+trial.prespecification: Compare the dated protocol, SAP, registry history, amendments and report for changes in participants, endpoints, follow-up, arms, predictors or cutpoints. Establish timing relative to outcome access and the scope of the confirmatory claim.
+A dated history in one document can establish the sequence relative to outcome access. A cover date, a claim of prespecification alone, or an unavailable plan leaves timing unresolved. A prospective amendment or exploratory analysis can explain a difference. A discrepancy alone cannot establish intent.
 
-False-positive safeguards: MRN parity is not concealed random allocation. Balance-table differences do not prove randomization failure. Legitimate pairwise comparisons need not include every arm.
+MRN parity is not concealed random allocation. Balance-table differences do not prove randomization failure. Legitimate pairwise comparisons need not include every arm.
 
-Questions identify responsibilities; they do not require a separate session for each heading. Retain source-specific uncertainty and competing interpretations.
+Retain source-specific uncertainty and competing interpretations. Review each question within its comparison and intended use.

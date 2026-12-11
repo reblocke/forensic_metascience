@@ -27,7 +27,7 @@ from research_project.medical_review.records import (
     validate_coverage,
     write_json,
 )
-from research_project.medical_review.routing import build_review_plan
+from research_project.medical_review.routing import APPRAISAL_CROSSWALK, build_review_plan
 from research_project.run_manifest import create_run, update_run
 
 
@@ -225,13 +225,29 @@ def import_reviewer(
     generating_revision: str | None = None,
     profiles: list[str] | None = None,
     attempt_suffix: str | None = None,
+    _recovery_plan: tuple[Path, str] | None = None,
 ) -> Path:
     """Import exact bytes into one immutable private run; duplicate content reuses it."""
     repo = repo_root.resolve()
     bundle_path = private_path(repo, bundle_path, PRIVATE_SOURCES)
     bundle, bundle_hash = load_bundle(repo, bundle_path)
     context = build_study_context(bundle, bundle.get("context_fields"))
-    plan = build_review_plan(bundle, context, profiles or bundle.get("profile_ids"), repo)
+
+    def read_plan() -> dict[str, Any]:
+        if _recovery_plan is None:
+            return build_review_plan(bundle, context, profiles, repo)
+        # Only offline Codex recovery supplies this registered path and request digest.
+        path, digest = _recovery_plan
+        historical = read_json(private_path(repo, path, PRIVATE_RUNS))
+        if (
+            content_hash(historical) != digest
+            or historical["bundle_sha256"] != bundle_hash
+            or historical["context_sha256"] != content_hash(context)
+        ):
+            raise ValueError("Recovery import plan, bundle or context changed.")
+        return historical
+
+    plan = read_plan()
     preflight = structural_preflight(repo, bundle)
     incoming = private_path(repo, input_path, PRIVATE_SOURCES / bundle["study_id"])
     with incoming.open("rb") as stream:
@@ -291,6 +307,16 @@ def import_reviewer(
     if destination.exists():
         _validate_replay(destination, run_key)
         return destination
+    plan_inputs = (
+        [_recovery_plan[0]]
+        if _recovery_plan is not None
+        else [
+            repo / "config/medical_review/check_catalogue.json",
+            repo / APPRAISAL_CROSSWALK,
+            repo / "config/medical_review/guidance_registry.json",
+            *[repo / row["path"] for row in plan["prompt_sources"]],
+        ]
+    )
     run, manifest = create_run(
         repo_root=repo,
         output_root=output,
@@ -305,9 +331,7 @@ def import_reviewer(
                 if row["availability"] == "supplied"
             ],
             *[repo / row["parsed_path"] for row in bundle["evidence"]],
-            repo / "config/medical_review/check_catalogue.json",
-            repo / "config/medical_review/guidance_registry.json",
-            *[repo / row["path"] for row in plan["prompt_sources"]],
+            *plan_inputs,
         ],
         run_id=run_id,
         settings={
@@ -336,7 +360,7 @@ def import_reviewer(
             raise ValueError("Source bundle changed during import; original attempt preserved.")
         if _adapter_hash() != adapter_hash:
             raise ValueError("Adapter code changed during import; original attempt preserved.")
-        if build_review_plan(bundle, context, profiles or bundle.get("profile_ids"), repo) != plan:
+        if read_plan() != plan:
             raise ValueError("Review plan changed during import; original attempt preserved.")
         coverage = _coverage(bundle, plan)
         model = {

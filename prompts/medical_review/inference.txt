@@ -1,13 +1,27 @@
-Medical inference responsibilities, version 1
+Medical inference responsibilities, version 2
 
 Read shared_evidence.txt and the explicit bounded plan.
 
-inference.effects: Inspect effect scales, intervals, clinical thresholds and noncollapsibility.
+inference.sample_size: Identify the planning target in interpretable units and why it mattered: an important difference, anticipated effect, precision or prediction target. Trace the design inputs (baseline risk or variability, allocation, dependence, attrition, alpha and power as applicable) to the reported sample size.
+Pilot effects can inform scenarios and nuisance parameters. Generic standardized effects need clinical context. For a fixed cohort assess attainable precision and the claim, without requesting observed power.
+
+inference.procedure_estimand: Identify the population quantity (mean, median, rank contrast, association or change) and the procedure behind the result. Check whether a normality pretest switched targets, whether a rank test supports the reported location shift or a correlation targets monotone versus linear association, how a sparse 2-by-2 table was sampled or conditioned on, and whether baseline adjustment and absolute or percent change answer the question, particularly near a zero baseline.
+Distribution diagnostics can accompany a prespecified analysis. Mean spending can be relevant despite skew. A rank comparison needs additional distributional assumptions for a median-shift interpretation. Fisher's exact test can be valid. An unadjusted randomized change contrast may lose precision yet estimate the intended effect.
+
+inference.variable_representation: For modeled continuous predictors, outcomes or confounders, identify cutpoints, who chose them, when, and how the choice affects the target, confounding and uncertainty. Check the assumed shape on the model scale, baseline dependence, change-only or ratio restrictions, proportional hazards, composite weighting, interactions and whether intervals allow for stepwise or univariable selection among candidate terms.
+A prespecified eligibility or decision threshold defines a different question from an outcome-optimized cutpoint. Display bins can summarize a continuous fit. A justified linear approximation can suffice. Seek evidence that a restriction matters before proposing a more complex model.
+
+inference.dependence: When observations can be related, trace the independent sampling or assignment unit through estimation and uncertainty: repeated patient visits, paired measurements, sites or matched sets. Identify the variance estimator, pairing or resampling unit and its implications for the claim.
+Multiple records can be analyzed with patient-level resampling, a suitable covariance model, or one prespecified patient summary. Counts alone do not establish an independence error or its size. Use trial.clustering specifically for cluster allocation.
+
+inference.effects: Trace each principal effect to its comparator, population, horizon, scale and interval. Check odds and hazards described as risk, absolute versus relative change, and the risks and uncertainty behind an NNT. For null or equivalence claims compare the interval with justified clinically important bounds.
+Separately standardized risks can justify a risk contrast alongside an adjusted OR. Account for noncollapsibility when translating an adjusted OR. A crude baseline risk alone cannot supply a marginal risk ratio. A nonsignificant result may be informative when precise. Clinical equivalence needs justified margins and suitable inference. NNT summarizes net absolute benefit at a stated horizon.
 
 inference.subgroups: Require interaction/scale evidence for subgroup differences; distinguish within- and between-study comparisons.
 
-inference.multiplicity: Inspect exploratory status, multiplicity and risk versus effect modeling.
+inference.multiplicity: Identify the family of confirmatory claims and actual success or stopping rule (any, all, fixed sequence or interim looks). Trace exploratory status and outcome-dependent selection of participants, endpoints, times, arms, predictors, cutpoints or analyses to dated evidence. Match familywise error control to a confirmatory decision, false discovery rate control to a discovery claim, and pointwise or simultaneous intervals to the intended coverage. Examine uncertainty after selection and distinguish risk from effect modeling.
+Descriptive estimates or a rule requiring all co-primary endpoints can justify pointwise inference. Ordering tests alone does not establish gatekeeping. All displayed coefficients being significant prompts inspection of candidate models and omissions. The pattern alone cannot establish filtering.
 
-False-positive safeguards: Different null crossings do not prove subgroup differences. Nonsignificance is not equivalence and may be informative when precise. Do not demand post-hoc power.
+Different null crossings do not prove subgroup differences. Nonsignificance is not equivalence and may be informative when precise. Do not demand post-hoc power.
 
-Questions identify responsibilities; they do not require a separate session for each heading. Retain source-specific uncertainty and competing interpretations.
+Retain source-specific uncertainty and competing interpretations. Review each question within its comparison and intended use.

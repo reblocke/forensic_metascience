@@ -61,20 +61,29 @@ def _parent(repo, run):
     ):
         raise ValueError("Recovery parent request/result binding changed.")
     bundle = read_json(artifact("processed/medical_review/bundle.json"))
-    if validate_bundle(repo, bundle) != dependencies["bundle_sha256"]:
+    if (
+        validate_bundle(repo, bundle) != dependencies["bundle_sha256"]
+        or manifest.get("study_id") != bundle["study_id"]
+    ):
         raise ValueError("Recovery bundle changed.")
     packet_raw = artifact("generated/medical_review/streams/stdin.txt").read_bytes()
     packet = parse_json(packet_raw)
     binding = bundle["codex_packet"]
     if (
-        packet.get("schema_version") != "medical_codex_packet_v1"
-        or packet.get("paper_id") != bundle.get("upstream_paper_id")
+        packet.get("paper_id") != bundle.get("upstream_paper_id")
         or hashlib.sha256(packet_raw).hexdigest() != dependencies["packet_sha256"]
         or binding["packet_sha256"] != dependencies["packet_sha256"]
         or binding["policy_sha256"] != dependencies["policy_sha256"]
     ):
         raise ValueError("Recovery packet/policy binding changed.")
-    validate_packet_content(repo, bundle, packet)
+    plan = read_json(artifact("processed/medical_review/review_plan.json"))
+    if (
+        content_hash(plan) != dependencies["plan_sha256"]
+        or plan.get("bundle_sha256") != dependencies["bundle_sha256"]
+        or plan.get("context_sha256") != dependencies["context_sha256"]
+    ):
+        raise ValueError("Historical review plan does not match the generation request.")
+    validate_packet_content(repo, bundle, packet, plan=plan)
     qualification = read_json(artifact("generated/medical_review/qualification.json"))
     if (
         qualification.get("receipt_sha256") != dependencies["qualification_sha256"]
@@ -189,6 +198,8 @@ def load_recovery_layer(repo, run, manifest, *, depth=0):
         )
         != derived_payload(envelope, version=2)
         or dossier["bundle"] != bundle
+        or content_hash(dossier["review_plan"])
+        != parent_manifest["effective_settings"]["plan_sha256"]
     ):
         raise ValueError("Recovery derived import changed.")
     expected = reading_proposals(
@@ -266,7 +277,15 @@ def import_codex(repo_root: Path, from_run: Path) -> Path:
                 raise ValueError("Immutable recovery input changed.")
         else:
             write_json(path, value)
-    imported = import_reviewer(repo, inputs / "bundle.json", inputs / "reviewer.json")
+    imported = import_reviewer(
+        repo,
+        inputs / "bundle.json",
+        inputs / "reviewer.json",
+        _recovery_plan=(
+            recorded_artifact(repo, parent, manifest, "processed/medical_review/review_plan.json"),
+            manifest["effective_settings"]["plan_sha256"],
+        ),
+    )
     run, manifest_path = create_run(
         repo_root=repo,
         output_root=output,

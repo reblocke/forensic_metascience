@@ -1,13 +1,14 @@
-Medical outcomes responsibilities, version 1
+Medical outcomes responsibilities, version 2
 
 Read shared_evidence.txt and the explicit bounded plan.
 
 outcomes.competing_events: Match death/discharge/disenrollment handling and risk/hazard measures to the estimand.
 
-outcomes.missingness: Inspect missingness mechanisms, observation window and completeness.
+outcomes.missingness: Trace missing observations and denominators by variable, group, time and reason. Which assumptions justify complete-case analysis, missing indicators, last observation carried forward, or imputation? Consider the observation window, uncertainty and sensitivity to a plausible missingness mechanism.
+Complete cases can address some targets under explicit assumptions. Missingness at prediction time may carry information. Multiple imputation depends on the model. Distinguish a protocol-defined outcome or death from an unobserved value. Unreported handling remains unknown.
 
 outcomes.recurrent_events: Separate recurrent/first events and days-alive/free definitions.
 
-False-positive safeguards: Do not automatically impute after death, treat competing events as ordinary loss, or demand Fine-Gray for every question.
+Do not automatically impute after death, treat competing events as ordinary loss, or demand Fine-Gray for every question.
 
-Questions identify responsibilities; they do not require a separate session for each heading. Retain source-specific uncertainty and competing interpretations.
+Retain source-specific uncertainty and competing interpretations. Review each question within its comparison and intended use.

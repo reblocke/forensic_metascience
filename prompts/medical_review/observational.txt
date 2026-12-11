@@ -1,15 +1,17 @@
-Medical observational responsibilities, version 1
+Medical observational responsibilities, version 2
 
 Read shared_evidence.txt and the explicit bounded plan.
 
 observational.time_zero: Align treatment strategies, eligibility, exposure assignment and follow-up; inspect immortal time and prevalent users.
 
-observational.confounding: Identify specific confounding by indication, severity, frailty, access, adherence and trajectories.
+observational.confounding: For a causal contrast, justify adjustment by covariate timing and role, including indication, severity, frailty, access, adherence and trajectories. Check significance-driven selection, unmeasured confounders, mediators and colliders. For causal claims about secondary coefficients (the Table 2 fallacy), identify each exposure's own adjustment assumptions.
+A prognostic coefficient can describe conditional association. Different exposures may require different adjustment sets. A mediator may belong in a specifically identified direct-effect analysis. Specify the mechanism before assigning bias direction.
 
-observational.selection: Inspect post-baseline conditioning and utilization-driven selection mechanisms.
+observational.selection: Inspect post-baseline conditioning and utilization-driven selection. Identify who entered the analysis or received testing and how conditioning on a shared consequence could alter the specific contrast.
+An eligibility restriction can define the target population. Explain the relevant causal paths before alleging selection bias.
 
 observational.positivity: Check overlap, positivity and assumptions remaining after matching or weighting.
 
-False-positive safeguards: Do not demand causal identification for a descriptive aim. State the specific mechanism before asserting bias or its direction. Matching does not remove every source of confounding.
+Do not demand causal identification for a descriptive aim. State the specific mechanism before asserting bias or its direction. Matching does not remove every source of confounding.
 
-Questions identify responsibilities; they do not require a separate session for each heading. Retain source-specific uncertainty and competing interpretations.
+Retain source-specific uncertainty and competing interpretations. Review each question within its comparison and intended use.

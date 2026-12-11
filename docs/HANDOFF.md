@@ -1,5 +1,160 @@
 # Handoff (for multi-session work)
 
+## 2026-12-06 — Seven medical-review fixes
+
+Unclassified scopes with only an unsupported neighbor now receive all 42
+questions for applicability review. The explicit methods or systematic-review
+scope receives five, including interpretation of the interval against a justified
+clinical threshold. Design selection preserves protocol stage. A published
+protocol supplied as a manuscript can provide its own cited amendment history.
+Blinded packets restrict eligible sources to reviewed study and comparison
+links on the selected evidence track.
+[Medical review guide](MEDICAL_REVIEW.md#statistical-appraisal)
+
+Nine regression cases reproduced the defects before the fixes. All 14 focused
+checks passed after the fixes. A baseline synthetic Codex run created under
+`private_reviews/pilot/` at commit `8af2358a5cbf3e5b063330090ee372dbcef9b50d`
+recovered its original version-1 packet and 23 trial questions with zero new
+model calls. A retry reused the derived run and every parent artifact retained
+its original bytes. A fresh version-2 packet carried 27 trial questions.
+Planning, direct import, replay, preparation and a synthetic Codex run produced
+the same 27 planned-methods questions when an explicit trial design overrode
+the bundle's prediction design. The HTML and PDF reports exposed the missing
+timing citation for the secondary comparison and retained the primary
+comparison's documented chronology.
+
+The full medical suite covered 493 tests in five disjoint selections. In
+the parallel run, one native-analysis CLI test reached its 180-second
+subprocess deadline after R returned success. It passed on an isolated retry
+with the same deadline. All ten Quarto integration tests passed. Five also
+belong to the medical suite, giving 498 distinct passing tests and zero skips.
+Quarto's environment check, Ruff lint, Ruff format and the Git whitespace
+check passed. All 14 prompt hashes and the appraisal crosswalk hash matched.
+The local verification record preserves the initial failure, retry, selections
+and JUnit results under `reports/diagnostics/medical_review_fixes_98bf7872/`.
+
+To reproduce the checks from the repository root, select the pinned R library
+and native Pandoc described below. The directory argument runs the full medical
+suite in one process. The recorded parallel run substituted each saved
+`@medical-N.txt` selection and used a separate `--basetemp` and `--junitxml`.
+
+```bash
+export PYTHONPATH=src
+export FORENSICS_REQUIRE_R_INTEGRATION=1 FORENSICS_REQUIRE_REPORT_INTEGRATION=1
+uv run --offline --locked pytest -q tests/medical_review
+uv run --offline --locked pytest -q tests/medical_review/test_evaluation_native_analysis.py::test_actual_analysis_cli_executes_r_and_refuses_model_permission_flags
+quarto check
+uv run --offline --locked pytest -q -m report_integration tests
+uv run --offline --locked ruff check .
+uv run --offline --locked ruff format --check .
+git diff --check 8af2358a5cbf3e5b063330090ee372dbcef9b50d
+```
+
+The whole-release performance comparison requires a held-out corpus and blinded
+human adjudication. The synthetic results establish engineering behavior.
+[Version comparison and outcomes](MEDICAL_REVIEW_EVALUATION.md#comparing-statistical-appraisal-versions)
+
+## 2026-12-06 — Medical review follow-up
+
+The five review findings concern comparison routing, source chronology, packet
+identity and the blinded evaluation. The release tests cover study-wide and
+comparison-specific protocol declarations, unsupported designs at either
+level, inherited mixed-design questions, both orders of packet-cache access,
+and decision timing supported by a passage in a single protocol. Evaluation
+packets use the frozen comparison questions and identify only the scoped
+sources staged on each track. The exact question, source-role alternatives
+and blinding boundary are checked for both adapted conditions.
+[Medical review guide](MEDICAL_REVIEW.md#statistical-appraisal) · [Evaluation packet contract](MEDICAL_REVIEW_EVALUATION.md)
+
+Use the repository's pinned R library and a native Pandoc for Quarto. The
+default Pandoc on the verification host was built for a different processor.
+Quarto's bundled Pandoc passed the environment check. Run the following checks
+from the repository root.
+
+```bash
+export PYTHONPATH=src
+export FORENSICS_REQUIRE_R_INTEGRATION=1 FORENSICS_REQUIRE_REPORT_INTEGRATION=1
+uv run --offline --locked pytest -q tests/medical_review
+quarto check
+uv run --offline --locked pytest -q -o addopts='' -m report_integration \
+  tests/test_inspect_sr_reporting.py tests/test_inspect_sr_cli_workflow.py \
+  tests/test_pipeline.py::test_randomization_report_renders_only_current_run_inputs \
+  tests/medical_review/test_reporting.py tests/medical_review/test_evaluation_reporting.py
+uv run --offline --locked ruff check .
+uv run --offline --locked ruff format --check .
+git diff --check
+```
+
+All 479 medical-review tests and all 10 Quarto report tests passed. Five tests
+appear in both sets, giving 484 distinct passes and zero skips. The medical
+suite ran in five disjoint selections with a separate temporary directory per
+process. Every collected test ID matched a passing JUnit record. Ruff lint,
+Ruff format and the Git whitespace check passed. Local selections, JUnit
+records and the verification summary are under
+`reports/diagnostics/medical_review_scope_fixes_d0fa7be5/`.
+
+Offline recovery of a synthetic run produced by commit
+`8af2358a5cbf3e5b063330090ee372dbcef9b50d` preserved its original 23 trial
+questions and parent manifest. A fresh packet contained 27 trial questions.
+A separate synthetic protocol rendered the missing timing evidence for one
+comparison in HTML and PDF while preserving the source-linked chronology of
+the other comparison. A held-out, human-adjudicated comparison of reviewer
+performance remains pending.
+
+## 2026-12-06 — Harrell statistical appraisal
+
+Catalogue version 2 routes 42 checks by study and comparison. The source
+crosswalk covers the 31 audit topics and 12 journal recommendations. It records
+exceptions and attributes the audit author's priority judgments. The executable
+rules and pinned module prompts give reviewers the questions and safeguards.
+[Medical review guide](MEDICAL_REVIEW.md#statistical-appraisal) · [Crosswalk](../config/medical_review/statistical_appraisal_v1.md)
+
+For the release checks below, select the project's pinned native R library and
+a working Quarto HTML/PDF installation. On this host the configured mirror
+returned HTTP 404 for statcheck 1.5.0. Installation used the repository's locked
+package versions and SHA-256 checksums with the archived source distributions.
+The full suite used an external pytest work directory. A native regression
+there reproduced R's escaped file argument for paths containing spaces.
+The driver now resolves the archived source correctly at those paths.
+
+```bash
+export PYTHONPATH=src
+export FORENSICS_REQUIRE_R_INTEGRATION=1 FORENSICS_REQUIRE_REPORT_INTEGRATION=1
+uv run --offline --locked pytest -q tests/medical_review
+quarto check
+uv run --offline --locked pytest -q -o addopts='' -m report_integration \
+  tests/test_inspect_sr_reporting.py tests/test_inspect_sr_cli_workflow.py \
+  tests/test_pipeline.py::test_randomization_report_renders_only_current_run_inputs \
+  tests/medical_review/test_reporting.py tests/medical_review/test_evaluation_reporting.py
+uv run --offline --locked ruff check .
+uv run --offline --locked ruff format --check .
+git diff --check
+```
+
+The first complete medical-suite run exposed three failures in the R path
+handling. After the fix, three disjoint pytest groups covered all 465 collected
+medical tests and all 10 repository Quarto report tests. Five tests belong to
+both inventories, giving 470 distinct passes and zero skips. The eight native
+evaluation CSVs matched byte for byte for plain and space-containing driver
+paths. Quarto environment, Ruff lint, Ruff format and whitespace checks passed.
+Local JUnit reports, group selections and the coverage comparison are under
+`reports/diagnostics/medical_review_statistical_appraisal_v2_69794ae8/`.
+
+Recovery was exercised with a saved synthetic generation produced by baseline
+commit `8af2358a5cbf3e5b063330090ee372dbcef9b50d`. Its 23 trial questions,
+plan digest, packet and original manifest survived offline recovery. Preparing
+the same source under version 2 yielded 27 questions. Separate evaluation-plan
+freezes on those two revisions verified the same source bytes for both evidence
+tracks and all three conditions. The adopted Codex runtime passed its 20
+offline qualification checks and prepared a synthetic packet with the revised
+catalogue.
+
+The operator confirmed there is no existing held-out evaluation. Important
+problems found, unsupported criticisms and reviewer time therefore have no
+observed version comparison. The evaluation guide describes how to collect
+and compare them with the same study bundles and blinded human adjudication.
+[Version comparison](MEDICAL_REVIEW_EVALUATION.md#comparing-statistical-appraisal-versions)
+
 ## 2026-10-17: Citation recovery implementation
 
 The new `import-codex --from-run <run> --offline` entrypoint validates completed saved responses and constructs a separate versioned import. Source-object ID remapping, exact excerpt spans and multiple comparison associations retain original content and provenance. Unsupported URL locators remain unresolved, covered by a regression that failed before the guard. The pending auth snapshot and 1800-second limit changes are included. Private pilot execution and appraisal receipts stay in ignored directories. See MEDICAL_REVIEW_CODEX_BACKEND.md for the contract. Focused citation, recovery, legacy and backend regressions pass, as do Ruff and whitespace checks. The adopted native runtime passed all 20 offline qualification checks against this adapter. An existing 0.1-second synthetic timeout fixture failed under concurrent load but passed alone; its startup allowance is now 0.5 seconds, still preceding the delayed child marker. Production timeouts are unchanged by that fixture repair.

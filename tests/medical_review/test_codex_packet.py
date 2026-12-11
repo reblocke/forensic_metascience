@@ -5,9 +5,18 @@ import json
 import pytest
 from support.medical_review_fixtures import write_json
 
+from research_project.medical_review.audit import load_dossier
 from research_project.medical_review.bundle import load_bundle, resolve_source_object
-from research_project.medical_review.codex_packet import prepare_packet, validate_packet
+from research_project.medical_review.codex_packet import (
+    prepare_packet,
+    validate_packet,
+    validate_packet_content,
+)
+from research_project.medical_review.context import build_study_context
 from research_project.medical_review.records import content_hash
+from research_project.medical_review.reporting import build_report_model
+from research_project.medical_review.routing import build_review_plan
+from research_project.medical_review.runner import run_review
 
 
 def test_packet_indexes_sources_without_private_annotations(workspace):
@@ -126,3 +135,182 @@ def test_complete_prompt_reserve_includes_wire_escaping_and_runtime_context(work
         + execution_policy()["max_runtime_context_bytes"]
     )
     assert _prompt_bytes(workspace[0], raw) >= expected
+
+
+def test_statistical_questions_reach_mixed_protocol_packet_with_missing_supplement(workspace):
+    repo, path, incoming, bundle, review = workspace
+    profiles = ["clinical_trial", "prediction_model", "diagnostic_accuracy", "observational_rwd"]
+    bundle["planned_checks"] = []
+    bundle["comparisons"] = [
+        {"study_id": "synthetic", "comparison_id": profile, "profile_ids": [profile]}
+        for profile in profiles
+    ]
+    bundle["documents"].append(
+        {
+            **bundle["documents"][0],
+            "source_id": "supplement",
+            "role": "supplement",
+            "availability": "referenced_but_missing",
+            "source_version_id": None,
+            "sha256": None,
+            "path": None,
+            "upstream_paths": [],
+        }
+    )
+    write_json(path, bundle)
+    prepared = prepare_packet(repo, path, qualification=None, profiles=["protocol"])
+    packet = validate_packet(repo, prepared["bundle"])["packet"]
+    assert "protocol" in packet["routing"]["requested_profiles"]
+    assert packet["sources"][-1]["availability"] == "referenced_but_missing"
+    assert packet["sources"][-1]["units"] == []
+    scoped = {
+        profile: {c["check_id"]: c for c in packet["checks"] if c["comparison_id"] == profile}
+        for profile in profiles
+    }
+    for checks in scoped.values():
+        assert "fixed cohort" in checks["inference.sample_size"]["safeguard"]
+        assert "rank" in checks["inference.procedure_estimand"]["question"]
+        assert "cutpoint" in checks["inference.variable_representation"]["question"]
+        assert "patient-level" in checks["inference.dependence"]["safeguard"]
+    assert "calibration" in scoped["prediction_model"]["prediction.performance"]["question"]
+    assert "prediction.performance" not in scoped["diagnostic_accuracy"]
+    assert "trial.clustering" not in scoped["observational_rwd"]
+    assert "observational.confounding" not in scoped["clinical_trial"]
+
+    review["findings"] = []
+    write_json(incoming, review)
+    replay = run_review(repo, prepared["bundle"], backend="replay", input_path=incoming)
+    report = build_report_model(repo, load_dossier(repo, replay))
+    timing = next(
+        c for c in report["review_plan"]["checks"] if c["check_id"] == "trial.prespecification"
+    )
+    assert timing["assessment"] == "cannot_verify" and timing["required_source_gaps"]
+    assert not report["proposals"] and report["review_coverage_available"] is False
+
+
+def test_expanded_scope_refuses_oversized_prompt_without_publishing_partial_packet(workspace):
+    repo, path, _, bundle, _ = workspace
+    bundle["planned_checks"] = []
+    bundle["comparisons"] = [
+        {"study_id": "synthetic", "comparison_id": f"trial-{i}", "profile_ids": ["clinical_trial"]}
+        for i in range(100)
+    ]
+    write_json(path, bundle)
+    with pytest.raises(ValueError, match="prompt exceeds byte limit"):
+        prepare_packet(repo, path, qualification=None)
+    assert not (path.parent / "codex_packets").exists()
+
+
+def test_protocol_comparison_does_not_change_a_reported_comparisons_stage(workspace):
+    repo, path, _, bundle, _ = workspace
+    bundle["planned_checks"] = []
+    bundle["comparisons"] = [
+        {"study_id": "synthetic", "comparison_id": "results", "profile_ids": ["clinical_trial"]},
+        {"study_id": "synthetic", "comparison_id": "planned", "profile_ids": ["protocol"]},
+        {"study_id": "synthetic", "comparison_id": "unspecified"},
+    ]
+    write_json(path, bundle)
+    prepared = prepare_packet(repo, path, qualification=None)
+    packet = validate_packet(repo, prepared["bundle"])["packet"]
+    rows = {
+        c["comparison_id"]: c["question"]
+        for c in packet["checks"]
+        if c["check_id"] == "inference.sample_size"
+    }
+    assert rows["planned"].startswith("Assess the planned approach.")
+    assert not rows["results"].startswith("Assess the planned approach.")
+    assert packet["routing"]["routing_status"] == "unresolved"
+    assert "prediction_model" in packet["routing"]["selected_profiles"]
+    assert "prediction.validation" in {
+        c["check_id"] for c in packet["checks"] if c["comparison_id"] == "planned"
+    }
+    scoped = {
+        key: {c["check_id"] for c in packet["checks"] if c["comparison_id"] == key} for key in rows
+    }
+    assert scoped["unspecified"] == scoped["planned"]
+    assert "prediction.validation" not in scoped["results"]
+    assert not rows["unspecified"].startswith("Assess the planned approach.")
+
+
+@pytest.mark.parametrize("design", ["systematic_review_meta_analysis", "methods"])
+def test_unsupported_protocol_design_has_the_same_scope_at_either_level(workspace, design):
+    repo, path, _, bundle, _ = workspace
+    bundle["planned_checks"] = []
+    comparison = {"study_id": "synthetic", "comparison_id": "planned", "profile_ids": ["protocol"]}
+    bundle["comparisons"] = [comparison]
+    for bundle_profiles, comparison_profiles in (
+        ([design], ["protocol"]),
+        ([], ["protocol", design]),
+        (["protocol", design], []),
+    ):
+        comparison["profile_ids"] = comparison_profiles
+        bundle["profile_ids"] = bundle_profiles
+        write_json(path, bundle)
+        prepared = prepare_packet(repo, path, qualification=None)
+        packet = validate_packet(repo, prepared["bundle"])["packet"]
+        assert packet["routing"]["unsupported_profiles"] == [design]
+        assert packet["routing"]["selected_profiles"] == []
+        assert packet["routing"]["routing_status"] == "operator_scoped"
+        assert packet["checks"] and all(c["check_id"].startswith("core.") for c in packet["checks"])
+        assert all(
+            c["question"].startswith("Assess the planned approach.") for c in packet["checks"]
+        )
+
+
+def test_core_only_packet_compares_interval_to_clinical_threshold(workspace):
+    repo, path, _, bundle, _ = workspace
+    bundle["planned_checks"] = []
+    write_json(path, bundle)
+    prepared = prepare_packet(
+        repo, path, qualification=None, profiles=["systematic_review_meta_analysis"]
+    )
+    checks = validate_packet(repo, prepared["bundle"])["packet"]["checks"]
+    assert len(checks) == 5
+    rule = next(c for c in checks if c["check_id"] == "core.statistical_interpretation")
+    assert all(term in rule["question"] for term in ("estimate", "interval", "clinical threshold"))
+    assert "clinical threshold" in rule["safeguard"]
+
+
+def test_historical_packet_uses_its_original_check_fields(workspace):
+    repo, path, *_ = workspace
+    prepared = prepare_packet(repo, path, qualification=None, profiles=["clinical_trial"])
+    bundle, _ = load_bundle(repo, prepared["bundle"])
+    plan = build_review_plan(bundle, build_study_context(bundle), None, repo)
+    packet = json.loads(prepared["packet"].read_bytes())
+    assert packet["schema_version"] == "medical_codex_packet_v2"
+    for check in packet["checks"]:
+        del check["review_stage"], check["required_source_role_groups"]
+    with pytest.raises(ValueError, match="scope changed"):
+        validate_packet_content(repo, bundle, packet, plan=plan)
+    packet["schema_version"] = "medical_codex_packet_v1"
+    validate_packet_content(repo, bundle, packet, plan=plan)
+    packet["checks"][0]["question"] = "A substituted historical question."
+    with pytest.raises(ValueError, match="scope changed"):
+        validate_packet_content(repo, bundle, packet, plan=plan)
+
+
+@pytest.mark.parametrize("explicit_first", [False, True])
+def test_packet_cache_binds_the_persisted_bundle_profile_scope(workspace, explicit_first):
+    repo, path, _, bundle, _ = workspace
+    bundle["comparisons"] = [
+        {"study_id": "synthetic", "comparison_id": "trial", "profile_ids": ["clinical_trial"]}
+    ]
+    write_json(path, bundle)
+    scopes = [["clinical_trial"], []] if explicit_first else [[], ["clinical_trial"]]
+    packets = {}
+    for profiles in scopes:
+        prepared = prepare_packet(repo, path, qualification=None, profiles=profiles)
+        indexed, digest = load_bundle(repo, prepared["bundle"])
+        assert indexed["profile_ids"] == profiles
+        assert (
+            json.loads(prepared["authorization_template"].read_bytes())["bundle_sha256"] == digest
+        )
+        packets[bool(profiles)] = prepared
+    assert packets[False]["bundle"] != packets[True]["bundle"]
+    assert packets[False]["packet"].read_bytes() == packets[True]["packet"].read_bytes()
+    assert (
+        prepare_packet(
+            repo, path, qualification=None, profiles=["clinical_trial", "clinical_trial"]
+        )
+        == packets[True]
+    )

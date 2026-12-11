@@ -126,11 +126,16 @@ if (args[2] == "csv_boundary") {
     )
     assert result.returncode == 0, result.stderr
     if scenario == "csv_boundary":
+        archive = tmp_path / "archived evaluation"
+        for relative in ("scripts/analyze_medical_evaluation.R", "R/medical_evaluation.R"):
+            target = archive / relative
+            target.parent.mkdir(parents=True)
+            shutil.copyfile(root / relative, target)
         output = tmp_path / "outputs"
         output.mkdir()
         command = [
             rscript,
-            str(root / "scripts/analyze_medical_evaluation.R"),
+            str(archive / "scripts/analyze_medical_evaluation.R"),
             "--in",
             str(tmp_path / "inputs"),
             "--out",

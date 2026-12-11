@@ -1,7 +1,7 @@
 {
   "schema_version": "medical_check_catalogue_v1",
-  "version": "1",
-  "basis": "User-approved FM-MED-01 Section 6; not a validated medical review instrument.",
+  "version": "2",
+  "basis": "FM-MED-01 Section 6 and the user-approved statistical appraisal crosswalk, version 1. Medical performance awaits evaluation.",
   "supported_profiles": [
     "clinical_trial",
     "observational_rwd",
@@ -29,8 +29,8 @@
         "prediction_model"
       ],
       "reviewer": "clinical_methods",
-      "question": "Reconcile claims, tables, figures, notes, units, denominators and source versions.",
-      "safeguard": "Parser failures are not manuscript defects. Do not infer missing signs, cells, labels, denominators or formulas.",
+      "question": "Reconcile claims with tables, figures, notes and source versions. Check population, comparator, units, denominator, missing observations, horizon, model and error bars (SD, SE or interval). For continuous, skewed, paired or zero-heavy data, does the display reveal the distribution or pairing needed for the claim?",
+      "safeguard": "Consult captions, keys and accessible supplements. A clear aggregate display can answer a question about an aggregate. Parser failures do not establish a manuscript defect. Verify labels, signs and cells against the source.",
       "required_source_role_groups": [
         [
           "manuscript"
@@ -50,8 +50,8 @@
         "prediction_model"
       ],
       "reviewer": "clinical_methods",
-      "question": "Check whether the implicated claim is supported by the displayed evidence.",
-      "safeguard": "Parser failures are not manuscript defects. Do not infer missing signs, cells, labels, denominators or formulas.",
+      "question": "For each comparison, identify the descriptive, diagnostic, predictive, causal or decision aim and its estimand. Cite the claim and its analytical evidence, explain the consequence of a mismatch, and address the strongest supported alternative. For before-after improvement consider enrollment at an extreme, regression to the mean and the comparator.",
+      "safeguard": "A descriptive change or predictor association may be exactly the intended result. A protocol calls for the planned approach. Journal prestige, editorial policy, or missing materials cannot establish a manuscript defect.",
       "required_source_role_groups": [
         [
           "manuscript"
@@ -71,8 +71,8 @@
         "prediction_model"
       ],
       "reviewer": "clinical_methods",
-      "question": "Interpret estimates, uncertainty, comparison scope and clinical thresholds.",
-      "safeguard": "Parser failures are not manuscript defects. Do not infer missing signs, cells, labels, denominators or formulas.",
+      "question": "Check whether definitions and statistical terms communicate the fitted comparison: multivariable versus multivariate models, rate versus risk, association versus independent causal effect, and an observed response versus individual treatment benefit. For a causal reading of secondary coefficients, identify each exposure's adjustment assumptions. Consider measurement or classification error and whether outcome definitions differ between participants. For a claim about clinical importance, compare the estimate and its interval with the justified clinical threshold on the same scale and time horizon.",
+      "safeguard": "Quantify direction or size of bias only when the measurements and error mechanism support it. Distinguish a wording correction from a change in scientific interpretation. If the source gives no basis for a clinical threshold, describe the range of compatible effects and leave clinical importance unresolved.",
       "required_source_role_groups": [
         [
           "manuscript"
@@ -113,8 +113,8 @@
         "prediction_model"
       ],
       "reviewer": "clinical_methods",
-      "question": "Identify material reporting gaps with explicit source availability.",
-      "safeguard": "Parser failures are not manuscript defects. Do not infer missing signs, cells, labels, denominators or formulas.",
+      "question": "Can the reader reproduce the material analysis from authorized methods, supplements or code? Identify relevant software and versions, options, variable definitions, responsible analysts or sponsor roles, data/code access, and which test generated each result. Check whether P-value precision and accessible methods are adequate for the claim.",
+      "safeguard": "A reference to an unavailable supplement identifies missing material. A protected-data access process can support checking. A novel method can be reproducible when defined. Report the exact information needed and why.",
       "required_source_role_groups": [
         [
           "manuscript"
@@ -221,8 +221,8 @@
         "clinical_trial"
       ],
       "reviewer": "trial_design",
-      "question": "Compare prespecified and exploratory analyses using dated source evidence.",
-      "safeguard": "MRN parity is not concealed random allocation. Balance-table differences do not prove randomization failure. Legitimate pairwise comparisons need not include every arm.",
+      "question": "Compare the dated protocol, SAP, registry history, amendments and report for changes in participants, endpoints, follow-up, arms, predictors or cutpoints. Establish timing relative to outcome access and the scope of the confirmatory claim.",
+      "safeguard": "A dated history in one document can establish the sequence relative to outcome access. A cover date, a claim of prespecification alone, or an unavailable plan leaves timing unresolved. A prospective amendment or exploratory analysis can explain a difference. A discrepancy alone cannot establish intent.",
       "required_source_role_groups": [
         [
           "manuscript"
@@ -262,8 +262,8 @@
         "observational_rwd"
       ],
       "reviewer": "causal_observational",
-      "question": "Identify specific confounding by indication, severity, frailty, access, adherence and trajectories.",
-      "safeguard": "Do not demand causal identification for a descriptive aim. State the specific mechanism before asserting bias or its direction. Matching does not remove every source of confounding.",
+      "question": "For a causal contrast, justify adjustment by covariate timing and role, including indication, severity, frailty, access, adherence and trajectories. Check significance-driven selection, unmeasured confounders, mediators and colliders. For causal claims about secondary coefficients (the Table 2 fallacy), identify each exposure's own adjustment assumptions.",
+      "safeguard": "A prognostic coefficient can describe conditional association. Different exposures may require different adjustment sets. A mediator may belong in a specifically identified direct-effect analysis. Specify the mechanism before assigning bias direction.",
       "required_source_role_groups": [
         [
           "manuscript"
@@ -280,8 +280,8 @@
         "observational_rwd"
       ],
       "reviewer": "causal_observational",
-      "question": "Inspect post-baseline conditioning and utilization-driven selection mechanisms.",
-      "safeguard": "Do not demand causal identification for a descriptive aim. State the specific mechanism before asserting bias or its direction. Matching does not remove every source of confounding.",
+      "question": "Inspect post-baseline conditioning and utilization-driven selection. Identify who entered the analysis or received testing and how conditioning on a shared consequence could alter the specific contrast.",
+      "safeguard": "An eligibility restriction can define the target population. Explain the relevant causal paths before alleging selection bias.",
       "required_source_role_groups": [
         [
           "manuscript"
@@ -316,8 +316,8 @@
         "observational_rwd"
       ],
       "reviewer": "rwd_measurement",
-      "question": "Inspect codes/phenotypes, repeated codes, labs, medications, procedures and validation.",
-      "safeguard": "Absence of a code is not absence of disease. Explain how requiring a test, lab, note or encounter changes cohort selection instead of issuing generic collider warnings.",
+      "question": "Check temporal and population validity of codes, repeated codes, labs, medications and procedure definitions. Examine misclassification of the outcome, exposure or confounders and differential testing or capture.",
+      "safeguard": "Absence of a code may reflect incomplete capture. Determine the error mechanism before inferring attenuation, exaggeration or reversal. Fit-for-purpose validation can support the definition.",
       "required_source_role_groups": [
         [
           "manuscript"
@@ -388,8 +388,8 @@
         "diagnostic_accuracy"
       ],
       "reviewer": "diagnostic_accuracy",
-      "question": "Check sampling scheme, thresholds and indeterminate results.",
-      "safeguard": "Case-control sampling fractions are not clinical prevalence. Joint likelihood ratios require an explicit dependence assumption. Bias direction needs supporting design evidence.",
+      "question": "Check sampling scheme, threshold selection and indeterminate results. Distinguish a fixed clinical operating point from a threshold tuned using outcomes in the accuracy sample.",
+      "safeguard": "Sensitivity and specificity can directly address a fixed-threshold diagnostic question. Case-control sampling fractions do not establish clinical prevalence.",
       "required_source_role_groups": [
         [
           "manuscript"
@@ -442,8 +442,8 @@
         "prediction_model"
       ],
       "reviewer": "prediction_ai",
-      "question": "Check prediction time/horizon, predictor availability, patient/site/time splits and preprocessing within validation.",
-      "safeguard": "A development study need not include a deployment trial. High AUROC alone does not establish clinical utility or treatment benefit.",
+      "question": "Trace prediction time, horizon and predictor availability through patient, site or time splits. Within each validation repeat, check preprocessing, imputation, cutpoint and variable selection, tuning and model fitting for use of validation outcomes.",
+      "safeguard": "An externally fixed transformation can be applied to validation data. Check which observations informed each fitted step.",
       "required_source_role_groups": [
         [
           "manuscript"
@@ -460,8 +460,8 @@
         "prediction_model"
       ],
       "reviewer": "prediction_ai",
-      "question": "Inspect calibration, uncertainty, discrimination and clinical utility separately.",
-      "safeguard": "A development study need not include a deployment trial. High AUROC alone does not establish clinical utility or treatment benefit.",
+      "question": "Match validation measures and uncertainty to intended use. For absolute risk, inspect calibration over the supported range at the claimed horizon, including support at the extremes, censoring and competing events where relevant. Distinguish ranking (AUROC), probability error (Brier or log score), fixed-threshold performance and decision utility.",
+      "safeguard": "AUROC can answer a ranking question. Strictly increasing transformations preserve ranking and AUROC even when calibration changes. A strictly decreasing transformation reverses the score order. Calibration curves need adequate data at the extremes. Groups or a goodness-of-fit P value alone give limited evidence of calibration.",
       "required_source_role_groups": [
         [
           "manuscript"
@@ -478,8 +478,8 @@
         "prediction_model"
       ],
       "reviewer": "prediction_ai",
-      "question": "Describe development and external-validation settings and limits.",
-      "safeguard": "A development study need not include a deployment trial. High AUROC alone does not establish clinical utility or treatment benefit.",
+      "question": "Distinguish apparent, internally validated and external performance. Relate overfitting and precision to the candidate parameters and tuning choices, available outcome information, and the new population in which performance is claimed.",
+      "safeguard": "A counts-per-parameter heuristic cannot demonstrate validation. A development study can report internal validation with bounded claims. Evaluate external transport or deployment only when implicated.",
       "required_source_role_groups": [
         [
           "manuscript"
@@ -508,6 +508,90 @@
       "guideline_specific": false
     },
     {
+      "check_id": "inference.sample_size",
+      "module": "inference",
+      "profiles": [
+        "clinical_trial",
+        "observational_rwd",
+        "diagnostic_accuracy",
+        "prediction_model"
+      ],
+      "reviewer": "statistical_interpretation",
+      "question": "Identify the planning target in interpretable units and why it mattered: an important difference, anticipated effect, precision or prediction target. Trace the design inputs (baseline risk or variability, allocation, dependence, attrition, alpha and power as applicable) to the reported sample size.",
+      "safeguard": "Pilot effects can inform scenarios and nuisance parameters. Generic standardized effects need clinical context. For a fixed cohort assess attainable precision and the claim, without requesting observed power.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "conditional": true,
+      "stage": "design_and_results",
+      "guideline_specific": false
+    },
+    {
+      "check_id": "inference.procedure_estimand",
+      "module": "inference",
+      "profiles": [
+        "clinical_trial",
+        "observational_rwd",
+        "diagnostic_accuracy",
+        "prediction_model"
+      ],
+      "reviewer": "statistical_interpretation",
+      "question": "Identify the population quantity (mean, median, rank contrast, association or change) and the procedure behind the result. Check whether a normality pretest switched targets, whether a rank test supports the reported location shift or a correlation targets monotone versus linear association, how a sparse 2-by-2 table was sampled or conditioned on, and whether baseline adjustment and absolute or percent change answer the question, particularly near a zero baseline.",
+      "safeguard": "Distribution diagnostics can accompany a prespecified analysis. Mean spending can be relevant despite skew. A rank comparison needs additional distributional assumptions for a median-shift interpretation. Fisher's exact test can be valid. An unadjusted randomized change contrast may lose precision yet estimate the intended effect.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "conditional": true,
+      "stage": "design_and_results",
+      "guideline_specific": false
+    },
+    {
+      "check_id": "inference.variable_representation",
+      "module": "inference",
+      "profiles": [
+        "clinical_trial",
+        "observational_rwd",
+        "diagnostic_accuracy",
+        "prediction_model"
+      ],
+      "reviewer": "statistical_interpretation",
+      "question": "For modeled continuous predictors, outcomes or confounders, identify cutpoints, who chose them, when, and how the choice affects the target, confounding and uncertainty. Check the assumed shape on the model scale, baseline dependence, change-only or ratio restrictions, proportional hazards, composite weighting, interactions and whether intervals allow for stepwise or univariable selection among candidate terms.",
+      "safeguard": "A prespecified eligibility or decision threshold defines a different question from an outcome-optimized cutpoint. Display bins can summarize a continuous fit. A justified linear approximation can suffice. Seek evidence that a restriction matters before proposing a more complex model.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "conditional": true,
+      "stage": "design_and_results",
+      "guideline_specific": false
+    },
+    {
+      "check_id": "inference.dependence",
+      "module": "inference",
+      "profiles": [
+        "clinical_trial",
+        "observational_rwd",
+        "diagnostic_accuracy",
+        "prediction_model"
+      ],
+      "reviewer": "statistical_interpretation",
+      "question": "When observations can be related, trace the independent sampling or assignment unit through estimation and uncertainty: repeated patient visits, paired measurements, sites or matched sets. Identify the variance estimator, pairing or resampling unit and its implications for the claim.",
+      "safeguard": "Multiple records can be analyzed with patient-level resampling, a suitable covariance model, or one prespecified patient summary. Counts alone do not establish an independence error or its size. Use trial.clustering specifically for cluster allocation.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "conditional": true,
+      "stage": "design_and_results",
+      "guideline_specific": false
+    },
+    {
       "check_id": "inference.effects",
       "module": "inference",
       "profiles": [
@@ -517,8 +601,8 @@
         "prediction_model"
       ],
       "reviewer": "statistical_interpretation",
-      "question": "Inspect effect scales, intervals, clinical thresholds and noncollapsibility.",
-      "safeguard": "Different null crossings do not prove subgroup differences. Nonsignificance is not equivalence and may be informative when precise. Do not demand post-hoc power.",
+      "question": "Trace each principal effect to its comparator, population, horizon, scale and interval. Check odds and hazards described as risk, absolute versus relative change, and the risks and uncertainty behind an NNT. For null or equivalence claims compare the interval with justified clinically important bounds.",
+      "safeguard": "Separately standardized risks can justify a risk contrast alongside an adjusted OR. Account for noncollapsibility when translating an adjusted OR. A crude baseline risk alone cannot supply a marginal risk ratio. A nonsignificant result may be informative when precise. Clinical equivalence needs justified margins and suitable inference. NNT summarizes net absolute benefit at a stated horizon.",
       "required_source_role_groups": [
         [
           "manuscript"
@@ -559,8 +643,8 @@
         "prediction_model"
       ],
       "reviewer": "statistical_interpretation",
-      "question": "Inspect exploratory status, multiplicity and risk versus effect modeling.",
-      "safeguard": "Different null crossings do not prove subgroup differences. Nonsignificance is not equivalence and may be informative when precise. Do not demand post-hoc power.",
+      "question": "Identify the family of confirmatory claims and actual success or stopping rule (any, all, fixed sequence or interim looks). Trace exploratory status and outcome-dependent selection of participants, endpoints, times, arms, predictors, cutpoints or analyses to dated evidence. Match familywise error control to a confirmatory decision, false discovery rate control to a discovery claim, and pointwise or simultaneous intervals to the intended coverage. Examine uncertainty after selection and distinguish risk from effect modeling.",
+      "safeguard": "Descriptive estimates or a rule requiring all co-primary endpoints can justify pointwise inference. Ordering tests alone does not establish gatekeeping. All displayed coefficients being significant prompts inspection of candidate models and omissions. The pattern alone cannot establish filtering.",
       "required_source_role_groups": [
         [
           "manuscript"
@@ -637,8 +721,8 @@
         "prediction_model"
       ],
       "reviewer": "outcomes_missingness",
-      "question": "Inspect missingness mechanisms, observation window and completeness.",
-      "safeguard": "Do not automatically impute after death, treat competing events as ordinary loss, or demand Fine-Gray for every question.",
+      "question": "Trace missing observations and denominators by variable, group, time and reason. Which assumptions justify complete-case analysis, missing indicators, last observation carried forward, or imputation? Consider the observation window, uncertainty and sensitivity to a plausible missingness mechanism.",
+      "safeguard": "Complete cases can address some targets under explicit assumptions. Missingness at prediction time may carry information. Multiple imputation depends on the model. Distinguish a protocol-defined outcome or death from an unobserved value. Unreported handling remains unknown.",
       "required_source_role_groups": [
         [
           "manuscript"
@@ -759,7 +843,13 @@
     "sha256": "942cd4635c3d7cc1d19e0dbe3c0ee3a984ba399d5f6d6cbfc411b1c5957ad44b",
     "approval_basis": "Explicit user approval of FM-MED-01 implementation scope",
     "license": "user-supplied; unknown",
-    "validation_status": "not_medically_qualified"
+    "validation_status": "not_medically_qualified",
+    "statistical_appraisal": {
+      "path": "config/medical_review/statistical_appraisal_v1.md",
+      "sha256": "c096cc964f717ad9734597b1242e477722d37ef0f5d939ae010d1049e86e8d87",
+      "approval_basis": "User-approved 2026-12-06 plan for comparison-specific methodological appraisal",
+      "license": "Repository-authored crosswalk with references to external sources"
+    }
   },
   "prompt_provenance": {
     "shared": {
@@ -775,13 +865,13 @@
     "modules": [
       {
         "path": "prompts/medical_review/core.txt",
-        "sha256": "b8d88506348351529127becde904667791d03214fd733d9287920c476cde3ea0",
-        "origin": "Repository-authored implementation of approved ticket Section 6"
+        "sha256": "c8979f9594fa1f6b884f87518a26959430e8b62297fd7f01cdb86ecce55ef48e",
+        "origin": "FM-MED-01 Section 6 and repository statistical appraisal crosswalk v1"
       },
       {
         "path": "prompts/medical_review/diagnosis.txt",
-        "sha256": "b640c3b7d078b848c11cc8777713beaebf0deb9d2e42a81346326661f36bec78",
-        "origin": "Repository-authored implementation of approved ticket Section 6"
+        "sha256": "d59d7ad642075e93d0219582833245aee4b98568528d124aa7496b98f3671756",
+        "origin": "FM-MED-01 Section 6 and repository statistical appraisal crosswalk v1"
       },
       {
         "path": "prompts/medical_review/harms.txt",
@@ -795,8 +885,8 @@
       },
       {
         "path": "prompts/medical_review/inference.txt",
-        "sha256": "2c9a5f96520f499a6bf1cf15170ed3d41d79d20d206df58f89808df3ba9405f2",
-        "origin": "Repository-authored implementation of approved ticket Section 6"
+        "sha256": "5fd95d667acee31620ed97190ba30b31d93ef76947b73d40acdd80ebc9f397c7",
+        "origin": "FM-MED-01 Section 6 and repository statistical appraisal crosswalk v1"
       },
       {
         "path": "prompts/medical_review/noninferiority.txt",
@@ -805,28 +895,28 @@
       },
       {
         "path": "prompts/medical_review/observational.txt",
-        "sha256": "6b9fc362ecde75b9b82f0c221d3f655d96a41526d12b967d42511997e6d3dc66",
-        "origin": "Repository-authored implementation of approved ticket Section 6"
+        "sha256": "0bdefc973c7dd74b3ee6788b78ba2473863b817065bfe10ca86d25bd37b38d8c",
+        "origin": "FM-MED-01 Section 6 and repository statistical appraisal crosswalk v1"
       },
       {
         "path": "prompts/medical_review/outcomes.txt",
-        "sha256": "15782edba61a24f23204ff4bec43cef610c2e1c48dddbba5dd16a58e8a241511",
-        "origin": "Repository-authored implementation of approved ticket Section 6"
+        "sha256": "0e53c42a1e41138c77125e0fae6f9308318cea717e09fd694467048e629a9172",
+        "origin": "FM-MED-01 Section 6 and repository statistical appraisal crosswalk v1"
       },
       {
         "path": "prompts/medical_review/prediction.txt",
-        "sha256": "9558dcfb4f3acd2936698711c9c29d778dc512730b7b20d8688250b2cb6ea845",
-        "origin": "Repository-authored implementation of approved ticket Section 6"
+        "sha256": "eb4b837b19fa45f2b41f2ad78080c59ed51eabb72581ee04ee5ac1721d17c285",
+        "origin": "FM-MED-01 Section 6 and repository statistical appraisal crosswalk v1"
       },
       {
         "path": "prompts/medical_review/rwd.txt",
-        "sha256": "84c1fd63c7e326c2719b7030b492b3c7ef1928b24a74756be76569fc82732266",
-        "origin": "Repository-authored implementation of approved ticket Section 6"
+        "sha256": "7073bb01a0dc5ddb9d01a6fbdf6082a44f916dace671b9ea034bf47652afc14a",
+        "origin": "FM-MED-01 Section 6 and repository statistical appraisal crosswalk v1"
       },
       {
         "path": "prompts/medical_review/trial.txt",
-        "sha256": "0f4a7b112f3700bc222bbeed3f844ed641d4097747454037e7004dfc085abbe9",
-        "origin": "Repository-authored implementation of approved ticket Section 6"
+        "sha256": "1d36c75ce13c2cce844272dadcc7e409802dcbc5eb628742f039b6efbbb94a01",
+        "origin": "FM-MED-01 Section 6 and repository statistical appraisal crosswalk v1"
       },
       {
         "path": "prompts/medical_review/counterevidence.txt",

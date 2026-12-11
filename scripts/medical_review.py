@@ -280,9 +280,7 @@ def main() -> int:
             else:
                 bundle, digest = load_bundle(ROOT, path)
                 context = build_study_context(bundle, bundle.get("context_fields"))
-                review_plan = build_review_plan(
-                    bundle, context, args.profile or bundle.get("profile_ids"), ROOT
-                )
+                review_plan = build_review_plan(bundle, context, args.profile, ROOT)
                 preflight = structural_preflight(ROOT, bundle)
                 result = {
                     "status": "incomplete",

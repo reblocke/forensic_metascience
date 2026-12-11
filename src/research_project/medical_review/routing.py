@@ -9,6 +9,28 @@ from typing import Any
 from research_project.medical_review.context import validate_study_context
 from research_project.medical_review.records import content_hash, identity, read_json
 
+APPRAISAL_CROSSWALK = "config/medical_review/statistical_appraisal_v1.md"
+
+
+def resolve_bundle_profiles(bundle: dict[str, Any], profiles: list[str] | None) -> list[str]:
+    """Resolve design overrides and the protocol stage before routing individual comparisons."""
+    declared = bundle.get("profile_ids") or []
+    if profiles and any(p != "protocol" for p in profiles):
+        declared = [p for p in declared if p == "protocol"]
+    return list(dict.fromkeys([*(profiles or []), *declared]))
+
+
+def _timing_sources(scope: dict[str, Any], evidence_versions: dict[str, str]) -> set[str]:
+    reported = scope["fields"]["prespecified_exploratory"]["reported"]
+    value = reported.get("value")
+    if (
+        reported["status"] == "known"
+        and isinstance(value, dict)
+        and value.get("timing_relative_to_outcome_access") in ("before", "at_access", "after")
+    ):
+        return {evidence_versions[e] for e in reported["evidence_ids"]}
+    return set()
+
 
 def build_review_plan(
     bundle: dict[str, Any], context: dict[str, Any], profiles: list[str] | None, repo_root: Path
@@ -21,27 +43,46 @@ def build_review_plan(
         or guidance.get("schema_version") != "medical_guidance_registry_v1"
     ):
         raise ValueError("Unsupported medical catalogue/guidance registry.")
+    crosswalk = repo_root.resolve() / APPRAISAL_CROSSWALK
+    source = catalogue.get("rule_provenance", {}).get("statistical_appraisal", {})
+    if (
+        source.get("path") != APPRAISAL_CROSSWALK
+        or crosswalk.resolve() != crosswalk
+        or not crosswalk.is_file()
+        or hashlib.sha256(crosswalk.read_bytes()).hexdigest() != source.get("sha256")
+    ):
+        raise ValueError("Medical statistical appraisal crosswalk or hash mismatch.")
     _validate_prompt_sources(repo_root, catalogue)
+    profiles = resolve_bundle_profiles(bundle, profiles)
     all_profiles = catalogue["supported_profiles"]
-    requested = list(
-        dict.fromkeys(
-            [
-                *(profiles or []),
-                *[p for c in bundle.get("comparisons", []) for p in c.get("profile_ids", [])],
-            ]
-        )
-    )
+    comparisons_by_study = {s["study_id"]: [] for s in bundle["studies"]}
+    declarations = []
+    for comparison in bundle.get("comparisons", []):
+        comparisons_by_study[comparison["study_id"]].append(comparison)
+        declarations.append(comparison.get("profile_ids") or [])
+    if not all(comparisons_by_study.values()):
+        declarations.append([])  # A study without comparisons has a study-wide review scope.
+    requested = list(dict.fromkeys([*profiles, *(p for row in declarations for p in row)]))
     if not set(requested) <= set(catalogue["recognized_routes"]):
         raise ValueError("Unknown medical profile route.")
-    unresolved = not requested or "other" in requested
-    selected = list(all_profiles) if unresolved else [p for p in requested if p in all_profiles]
+    # A protocol specifies stage. A declared unsupported design is still a known design.
+    design_defaults = [p for p in profiles if p != "protocol"]
+    bundle_protocol = "protocol" in profiles
+    supported = [p for p in requested if p in all_profiles]
+    missing_design = not design_defaults and any(
+        set(row) == {"protocol"} or (not row and (bundle_protocol or not supported))
+        for row in declarations
+    )
+    unresolved = not requested or "other" in requested or missing_design
+    selected = list(all_profiles) if unresolved else supported
     unsupported = [
         p for p in requested if p in {"systematic_review_meta_analysis", "methods", "other"}
     ]
-    protocol = "protocol" in requested
-    if protocol and not selected:
-        selected = list(all_profiles)
-        unresolved = True
+    evidence_versions = {e["evidence_id"]: e["source_version_id"] for e in bundle["evidence"]}
+    timing_sources = {
+        (scope["study_id"], scope.get("comparison_id")): _timing_sources(scope, evidence_versions)
+        for scope in [*context["studies"], *context["comparisons"]]
+    }
     enabled = []
     for pack in guidance["packs"]:
         if pack.get("approved") is True and pack.get("available") is True:
@@ -57,18 +98,20 @@ def build_review_plan(
     used_overrides = set()
     for study in bundle["studies"]:
         reports = {r["report_id"] for r in bundle["reports"] if study["study_id"] in r["study_ids"]}
-        comparisons = [
-            row for row in bundle.get("comparisons", []) if row["study_id"] == study["study_id"]
-        ] or [{"comparison_id": None}]
+        comparisons = comparisons_by_study[study["study_id"]] or [{"comparison_id": None}]
         for comparison in comparisons:
             comparison_id = comparison["comparison_id"]
-            scope_profiles = comparison.get("profile_ids") or selected
-            scope_unresolved = unresolved or (
-                comparison_id is not None and not comparison.get("profile_ids")
-            )
+            declared = comparison.get("profile_ids") or []
+            protocol = bundle_protocol or "protocol" in declared
+            scope_profiles = [p for p in declared if p != "protocol"]
+            if declared and not scope_profiles:
+                scope_profiles = design_defaults
+            scope_unresolved = not scope_profiles and (unresolved or comparison_id is not None)
             if "other" in scope_profiles:
                 scope_unresolved = True
-                scope_profiles = list(all_profiles)
+                scope_profiles = all_profiles
+            elif not scope_profiles:
+                scope_profiles = selected
             scope_reports = reports
             if comparison.get("report_ids"):
                 scope_reports = reports.intersection(comparison["report_ids"])
@@ -76,6 +119,7 @@ def build_review_plan(
                 d for d in bundle["documents"] if scope_reports.intersection(d["report_ids"])
             ]
             supplied_roles = {d["role"] for d in sources if d["availability"] == "supplied"}
+            timed_versions = timing_sources[study["study_id"], comparison_id]
             for rule in catalogue["checks"]:
                 if rule["module"] != "core" and not set(rule["profiles"]).intersection(
                     scope_profiles
@@ -86,11 +130,26 @@ def build_review_plan(
                     key if key in overrides else (rule["check_id"], study["study_id"], None)
                 )
                 override = overrides.get(override_key)
-                gaps = [
-                    roles
-                    for roles in rule["required_source_role_groups"]
-                    if not supplied_roles.intersection(roles)
-                ]
+                role_groups = rule["required_source_role_groups"]
+                if protocol:
+                    # The protocol itself can supply the primary text of a design review.
+                    role_groups = [
+                        ["manuscript", "protocol"] if roles == ["manuscript"] else roles
+                        for roles in role_groups
+                    ]
+                prespecification = rule["check_id"] == "trial.prespecification"
+                has_timing = bool(timed_versions)
+                if protocol and prespecification:
+                    primary, history = role_groups
+                    role_groups = [primary, [*history, "manuscript"]]
+                    if not supplied_roles.intersection(history):
+                        # The timing citation must support use of the manuscript as its own history.
+                        has_timing = any(
+                            d["role"] == "manuscript"
+                            and d.get("source_version_id") in timed_versions
+                            for d in sources
+                        )
+                gaps = [roles for roles in role_groups if not supplied_roles.intersection(roles)]
                 applicability = (
                     "unknown" if scope_unresolved or rule["conditional"] else "applicable"
                 )
@@ -105,6 +164,8 @@ def build_review_plan(
                     if scope_unresolved and applicability == "applicable":
                         applicability = "unknown"
                         rationale += " Comparison design remains unresolved."
+                if prespecification and applicability != "not_applicable" and not has_timing:
+                    gaps.append(["Source evidence dating the decision relative to outcome access"])
                 checks.append(
                     {
                         "check_id": rule["check_id"],
@@ -113,13 +174,17 @@ def build_review_plan(
                         "reviewer": rule["reviewer"],
                         "applicability": applicability,
                         "rationale": rationale,
-                        "required_source_role_groups": rule["required_source_role_groups"],
+                        "required_source_role_groups": role_groups,
                         "required_source_gaps": gaps,
                         "source_version_ids": [d.get("source_version_id") for d in sources],
                         "verification_available": not gaps,
                         "execution": "not_requested",
                         "assessment": "cannot_verify" if gaps else "not_assessed",
-                        "question": rule["question"],
+                        "question": (
+                            "Assess the planned approach. " + rule["question"]
+                            if protocol
+                            else rule["question"]
+                        ),
                         "safeguard": rule["safeguard"],
                         "review_stage": "protocol" if protocol else "report",
                         "stage_scope_reason": (
