@@ -169,3 +169,54 @@ def test_old_repeated_reference_report_remains_readable_after_new_deduplicated_p
     assert len(load_dossier(repo, normalized)["arithmetic_results"]) == 1
     assert len(load_dossier(repo, old_report)["arithmetic_results"]) == 2
     assert (old_report / "processed/medical_review/report_model.json").read_bytes() == frozen
+
+
+def test_interval_source_review_requires_role_specific_fields_and_keeps_concern_pending(workspace):
+    from support.claim_interval_review import interval_run
+
+    from research_project.medical_review.numeric_inputs import required_claim_fields
+
+    repo, *_ = workspace
+    run = interval_run(workspace)
+    dossier = load_dossier(repo, run)
+    [result] = dossier["claim_interval_results"]
+    fields = required_claim_fields(result)
+    assert fields["claim"][1] == "claim" and fields["interval.upper"][1] == "interval"
+    assert fields["region.lower"][1] == "region"
+    assert fields["claim_scope.population"][1] == "claim"
+    assert fields["interval_scope.population"][1] == "interval"
+    by_role = {a["role"]: a for a in result["anchors"]}
+    evidence = {e["evidence_id"]: e for e in dossier["bundle"]["evidence"]}
+    bindings = []
+    for field, (value, role) in fields.items():
+        anchor = by_role[role]
+        bindings.append({
+            "field": field, "value": value, "evidence_id": anchor["evidence_id"],
+            "source_sha256": anchor["source_sha256"], "locator": anchor["locator"],
+            "raw_value": evidence[anchor["evidence_id"]]["raw_value"],
+            "interpretation": "Operator checked the field against its attributed passage.",
+        })
+    data = {
+        "schema_version": "medical_claim_interval_input_review_input_v1",
+        "result_id": result["result_id"], "human_identity": "synthetic-reviewer",
+        "date": "2026-12-11T09:00:00-07:00", "rationale": "Test of source verification only.",
+        "source_bytes_reviewed": True, "source_semantics_reviewed": True, "field_bindings": bindings,
+    }
+    uncovered = {**data, "field_bindings": bindings[:-1]}
+    with pytest.raises(ValueError):
+        record_input_review(repo, run, uncovered)
+    wrong_role = copy.deepcopy(data)
+    claim_row = next(r for r in wrong_role["field_bindings"] if r["field"] == "claim")
+    interval_row = next(r for r in bindings if r["field"] == "interval.upper")
+    claim_row.update({k: interval_row[k] for k in ("evidence_id", "locator", "raw_value")})
+    with pytest.raises(ValueError):
+        record_input_review(repo, run, wrong_role)
+    path = record_input_review(repo, run, data)
+    model = build_report_model(repo, dossier)
+    assert model["claim_interval_input_reviews"] == [json.loads(path.read_text())]
+    assert model["numeric_input_reviews"] == []
+    assert model["claim_interval_results"][0]["input_verification"] == "proposed_transcription"
+    assert model["proposal_statuses"][0]["human_status"] == "pending"
+    assert "operator" in model["rendered_markdown"]
+    with pytest.raises(ValueError, match="write-once"):
+        record_input_review(repo, run, data)
