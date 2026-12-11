@@ -1,5 +1,45 @@
 # Handoff (for multi-session work)
 
+## 2026-12-11 — Whole-interval interpretation in medical review
+
+[Issue #25](https://github.com/reblocke/forensic_metascience/issues/25) is implemented
+in [PR #26](https://github.com/reblocke/forensic_metascience/pull/26).
+The first commit (`1bc4883`) preserves the local Harrell appraisal prerequisite
+separately. The new catalogue question runs in the existing inference session.
+Its five possible results apply to one empirical claim, one estimand and the
+stated confidence interval. [The medical review guide](MEDICAL_REVIEW.md#statistical-appraisal)
+explains the classifications, supported displays and human review requirements.
+
+The reader and offline verification share a structured extraction. An exactly
+quoted numerical assertion can supply its own magnitude bound. Clinical
+importance requires a separate justification. Unresolved source assignments,
+scale conflicts and ambiguous rounded boundaries remain unassessed. Blinded
+evaluation packets exclude the assessment records. A fresh review archives
+the rule and its dependencies. Historical v1 reader outputs and frozen plans
+remain recoverable without a model call.
+
+All 108 focused comparator, boundary and claim-source attestation tests passed
+locally. A focused synthetic review produced linked HTML and PDF. The CI setup
+uses archived statcheck 1.5.0 with its existing SHA-256. Inspect the
+[PR checks](https://github.com/reblocke/forensic_metascience/pull/26/checks)
+and PR verification notes for full-suite results on the submitted revision.
+
+To reproduce with the locked Python environment, pinned R method packages,
+Quarto and TinyTeX available, run these commands from the repository root.
+
+```sh
+export PYTHONPATH=src
+uv run --offline --locked pytest -q -m 'not native_r and not report_integration'
+FORENSICS_REQUIRE_R_INTEGRATION=1 uv run --offline --locked pytest -q -m native_r
+FORENSICS_REQUIRE_REPORT_INTEGRATION=1 uv run --offline --locked pytest -q -m report_integration
+uv run --offline --locked ruff check .
+uv run --offline --locked ruff format . --check
+```
+
+The synthetic runs exercise parsing, containment, provenance, replay and
+rendering. No private manuscript or live reader was used. Sensitivity, false
+positive rates on real manuscripts and clinical qualification remain unmeasured.
+
 ## 2026-12-06 — Seven medical-review fixes
 
 Unclassified scopes with only an unsupported neighbor now receive all 42

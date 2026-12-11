@@ -70,7 +70,8 @@ def required_claim_fields(result: dict[str, Any]) -> dict[str, tuple[Any, str]]:
     context = request["context"]
     region_role = (
         "claim"
-        if region["source"] is None and region["provenance"] in ("effect_null", "stated_value")
+        if region["provenance"] == "stated_value"
+        or (region["source"] is None and region["provenance"] == "effect_null")
         else "region"
     )
     method_role = "method" if context["formal"] or context["method_source"] is not None else "claim"

@@ -32,6 +32,7 @@ RESULT_FIELDS_V1 = {
 }
 PROJECTION_FILE = "processed/medical_review/claim_interval_proposals.json"
 PROJECTION_CODE = "generated/medical_review/code/claim_interval_records.py"
+RULE_DEPENDENCIES = ("bundle.py", "numeric.py", "records.py")
 
 
 def validate_claim_list(claims):
@@ -48,9 +49,7 @@ def rule_bytes():
 
 def rule_dependencies():
     """Exact project modules used for evidence scope and content identities."""
-    return {
-        name: Path(__file__).with_name(name).read_bytes() for name in ("numeric.py", "records.py")
-    }
+    return {name: Path(__file__).with_name(name).read_bytes() for name in RULE_DEPENDENCIES}
 
 
 def original_dependencies_match(repo, run, manifest):
@@ -58,18 +57,18 @@ def original_dependencies_match(repo, run, manifest):
 
     expected = manifest["effective_settings"]["claim_interval_dependency_sha256"]
     current = rule_dependencies()
-    if set(expected) != set(current):
+    if set(expected) not in ({"numeric.py", "records.py"}, set(current)):
         raise ValueError("Claim interval rule dependency contract differs.")
-    identical = True
-    for name, actual in current.items():
+    identical = set(expected) == set(current)
+    for name, digest in expected.items():
         archived = recorded_artifact(
             repo, run, manifest, f"generated/medical_review/code/{name}"
         ).read_bytes()
-        if hashlib.sha256(archived).hexdigest() != expected[name]:
+        if hashlib.sha256(archived).hexdigest() != digest:
             raise ValueError(
                 "Claim interval rule dependency archive differs from its requested digest."
             )
-        identical &= actual == archived
+        identical &= current[name] == archived
     return identical
 
 

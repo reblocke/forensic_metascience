@@ -40,6 +40,7 @@ PROTECTED_DIRECTORIES = {
     "evaluation",
 }
 PRIVATE_SCHEMA_PREFIXES = (
+    "medical_claim_interval_",
     "medical_codex_",
     "medical_evaluation_",
     "medical_execution_",

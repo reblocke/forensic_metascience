@@ -12,6 +12,7 @@ import re
 from decimal import Decimal, InvalidOperation, localcontext
 from pathlib import Path
 
+from research_project.medical_review.bundle import unreviewed_report_ids
 from research_project.medical_review.numeric import scoped_evidence_ids
 from research_project.medical_review.records import content_hash, identity
 
@@ -37,6 +38,7 @@ KINDS = (
     "equivalence",
     "exact_null",
     "quantitative_benefit",
+    "quantitative_harm",
     "unspecified",
 )
 
@@ -206,6 +208,7 @@ def validate_claim(claim, schema=None):
 
 def _anchors(req, bundle, check):
     known = scoped_evidence_ids(req, bundle)
+    unmapped = unreviewed_report_ids(bundle)
     result = []
     for role, ref in (
         ("claim", req["claim_source"]),
@@ -215,8 +218,6 @@ def _anchors(req, bundle, check):
     ):
         if ref is None:
             continue
-        if ref["evidence_id"] not in known:
-            raise ValueError("Claim interval cites unknown or unscoped evidence.")
         rows = [r for r in bundle["evidence"] if r["evidence_id"] == ref["evidence_id"]]
         if len(rows) != 1 or rows[0]["source_version_id"] not in check["source_version_ids"]:
             raise ValueError("Claim interval evidence is outside its frozen plan scope.")
@@ -226,6 +227,10 @@ def _anchors(req, bundle, check):
         ]
         if len(docs) != 1:
             raise ValueError("Ambiguous source version for claim interval evidence.")
+        if unmapped.intersection(docs[0]["report_ids"]):
+            continue
+        if ref["evidence_id"] not in known:
+            raise ValueError("Claim interval cites unknown or unscoped evidence.")
         quote = ref["quote"]
         text = row["raw_value"]
         i = text.find(quote)
@@ -419,6 +424,64 @@ def compare_interval(ci, region):
         return GAP
 
 
+def _stated_bound_matches(req, side, threshold):
+    """Bind a stated magnitude to the operator, quantity and units in the anchored claim."""
+    reg, scope = req["region"], req["claim_scope"]
+    if reg["kind"] not in {"quantitative_benefit", "quantitative_harm"}:
+        return False
+    claim = req["claim"].replace("−", "-")
+    if not _matches_measure(claim, scope["measure"]) or re.search(
+        r"\b(?:not|never|no|failed to)\b", claim, re.I
+    ):
+        return False
+    # Match narrow affirmative forms. Unrecognized wording remains open to source review.
+    ops = {
+        "lower": (r"more than|greater than|above|>", r"at least|>=|≥"),
+        "upper": (r"less than|below|<", r"at most|<=|≤"),
+    }
+    inclusive = reg[f"{side}_inclusive"]
+    native_op = ops[side][inclusive]
+    measure = scope["measure"]
+    label = _MEASURE_LABELS.get(measure, "")
+    if label and measure in RATIO:
+        label = "|".join(f"(?-i:{word})" if word.isupper() else word for word in label.split("|"))
+        match = re.search(
+            rf"\b(?:{label})\b\s*(?:(?:was|is|of)\s*)?(?:{native_op})\s*"
+            rf"({NUM})(?![\w]|\.\d|\s*%)",
+            claim,
+            re.I,
+        )
+        if match and _decimal(match[1]) == threshold:
+            return True
+    # "More than a 10% reduction" compares the reduction magnitude with 10, hence RR < 0.90.
+    magnitude_op = ops["lower"][inclusive]
+    start = rf"(?:{magnitude_op})\s*(?:an?\s+)?({NUM})\s*"
+    if measure == "risk_ratio" and not re.search(r"\babsolute\b", claim, re.I):
+        for m in re.finditer(
+            start + r"(?:%|percent\b)\s*(?:(?:relative|mortality|risk)\s+)*(reduction|increase)\b",
+            claim,
+            re.I,
+        ):
+            amount = _decimal(m[1])
+            reduction = m[2].lower() == "reduction"
+            if amount is not None and amount > 0 and (side == "upper") == reduction:
+                if 1 + (-amount if reduction else amount) / 100 == threshold:
+                    return True
+    elif measure in ADDITIVE:
+        unit = re.escape(scope["units"])
+        if scope["units"] == "percentage points":
+            unit = r"(?:(?:percentage|percent)[- ]points?|pp)"
+        quantity = r"(?:reduction|increase|difference|benefit|harm)"
+        phrase = (
+            rf"\b{quantity}\s+(?:(?:was|is|of)\s+)?(?:{native_op})\s*"
+            rf"({NUM})\s*(?:{unit})(?!\w)"
+        )
+        for m in re.finditer(phrase, claim, re.I):
+            if _decimal(m[1]) == threshold:
+                return True
+    return False
+
+
 def _region_issue(req, quotes, null):
     reg, ctx = req["region"], req["context"]
     kind = reg["kind"]
@@ -481,7 +544,13 @@ def _region_issue(req, quotes, null):
         v is not None and v <= 0 for v in bounds.values()
     ):
         return "This ratio threshold is outside the positive ratio scale."
-    if reg["provenance"] != "effect_null":
+    if reg["provenance"] == "stated_value":
+        side = "lower" if bounds["lower"] is not None else "upper"
+        if (reg["source"] is not None and "region" not in quotes) or not _stated_bound_matches(
+            req, side, bounds[side]
+        ):
+            return "The claim does not establish this numerical bound, unit and comparison."
+    elif reg["provenance"] != "effect_null":
         if "region" not in quotes:
             return "No exact, scoped source for the threshold is available."
         threshold_text = quotes["region"].replace("−", "-")
@@ -492,20 +561,19 @@ def _region_issue(req, quotes, null):
             re.I,
         ):
             return "The cited passage does not establish a clinical threshold."
-        if reg["provenance"] != "stated_value":
-            # Only the sentence stating the threshold can supply its number and units.
-            threshold_text = " ".join(
-                part
-                for part in re.split(r"[;\n]|(?<=[.!?])\s+", threshold_text)
-                if re.search(
-                    r"\b(?:threshold|margin|MCID|meaningful|important|consequential|"
-                    r"negligible|unacceptable|equivalen(?:ce|t))",
-                    part,
-                    re.I,
-                )
+        # Only the sentence stating the threshold can supply its number and units.
+        threshold_text = " ".join(
+            part
+            for part in re.split(r"[;\n]|(?<=[.!?])\s+", threshold_text)
+            if re.search(
+                r"\b(?:threshold|margin|MCID|meaningful|important|consequential|"
+                r"negligible|unacceptable|equivalen(?:ce|t))",
+                part,
+                re.I,
             )
-            if not threshold_text:
-                return "The cited passage does not identify an interpretation threshold."
+        )
+        if not threshold_text:
+            return "The cited passage does not identify an interpretation threshold."
         if not _matches_measure(threshold_text, req["claim_scope"]["measure"]):
             return "The threshold is specified on a different effect scale."
         units = req["claim_scope"]["units"]
@@ -526,18 +594,6 @@ def _region_issue(req, quotes, null):
                 rf"(?:{label}|margin|threshold)\s*(?:of|=|<|>)?\s*({NUM})", threshold_text, re.I
             ):
                 nums.add(_decimal(match[1]))
-        if reg["provenance"] == "stated_value":
-            # An explicitly stated relative risk reduction can supply its own RR bound.
-            claim_text = req["claim"].replace("−", "-")
-            nums = {_decimal(x) for x in _numbers(claim_text)}
-            if req["claim_scope"]["measure"] == "risk_ratio":
-                for n, word in re.findall(
-                    rf"({NUM})\s*%\s*(?:(?:relative|mortality|risk)\s+)*(reduction|increase)",
-                    claim_text,
-                    re.I,
-                ):
-                    if (d := _decimal(n)) is not None:
-                        nums.add(1 + (-d if word.lower() == "reduction" else d) / 100)
         if any(v is not None and v not in nums for v in bounds.values()):
             return "The numerical region is not supported by its cited threshold or explicit claim."
     if kind == "noninferiority" or ctx["formal"]:
@@ -721,7 +777,8 @@ def _wording(req, tag, reason, lower, upper):
         "equivalence": "clinical equivalence",
         "excludes_benefit": "excluding important benefit",
         "excludes_harm": "excluding important harm",
-        "quantitative_benefit": "the stated reduction",
+        "quantitative_benefit": "the stated benefit magnitude",
+        "quantitative_harm": "the stated harm magnitude",
         "exact_null": "an exact null effect",
     }.get(reg["kind"], reg["kind"].replace("_", " "))
     material = {YES: "All", MIXED: "Only some", NO: "None"}[tag]
@@ -729,7 +786,8 @@ def _wording(req, tag, reason, lower, upper):
         f"{material} of the values in the interval meet the criterion for {label} ({describe})."
     )
     if (
-        reg["kind"] in {"important_benefit", "quantitative_benefit", "important_harm"}
+        reg["kind"]
+        in {"important_benefit", "quantitative_benefit", "important_harm", "quantitative_harm"}
         and tag != YES
     ):
         null = "1" if scope["measure"] in RATIO else "0"
