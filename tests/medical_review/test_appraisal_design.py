@@ -330,3 +330,71 @@ def test_absence_in_supplement_alone_cannot_establish_missing_report_item(worksp
         checklist[0]["status"] == "unverifiable"
         and "primary_document_not_supplied" in checklist[0]["source_gaps"]
     )
+
+
+def test_word_footnote_supports_reporting_with_unverified_visual_coverage(workspace):
+    from hashlib import sha256
+    from zipfile import ZipFile
+
+    from research_project.inspect_sr.records import source_version_id
+    from research_project.medical_review.appraisal_design import assess_loaded_design
+
+    repo, b, _, _ = setup(workspace)
+    # Supply only the Word report, so no missing companion document can mask a coverage error.
+    doc = next(r for r in b["documents"] if r["source_id"] == "ms")
+    b["documents"] = [doc]
+    b["appraisal_sources"]["documents"] = []
+    path = (repo / doc["path"]).with_suffix(".docx")
+    ns = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    with ZipFile(path, "w") as archive:
+        archive.writestr(
+            "word/document.xml",
+            f'<w:document xmlns:w="{ns}"><w:body><w:p>'
+            "<w:r><w:t>Enrollment followed the allocation procedure in note four.</w:t></w:r>"
+            '<w:r><w:footnoteReference w:id="4"/></w:r></w:p></w:body></w:document>',
+        )
+        archive.writestr(
+            "word/footnotes.xml",
+            f'<w:footnotes xmlns:w="{ns}"><w:footnote w:id="4">'
+            "<w:p><w:r><w:t>Central allocation was concealed until the patient was enrolled.</w:t>"
+            "</w:r></w:p></w:footnote></w:footnotes>",
+        )
+    digest = sha256(path.read_bytes()).hexdigest()
+    version = source_version_id("ms", digest)
+    doc.update(path=str(path.relative_to(repo)), sha256=digest, source_version_id=version)
+    plan = build_appraisal_plan(repo, b, module="design_reporting")
+    ledger = build_appraisal_evidence(
+        repo, b, {"schema_version": "appraisal_extraction_v1"}, plan=plan
+    )
+    footnote = next(e for e in ledger["evidence"] if e["locator"] == "footnote=4:paragraph=1")
+    common = {**SCOPE, "pack": "consort_2025", "inspected_source_version_ids": [version]}
+    result = assess_loaded_design(
+        repo,
+        b,
+        plan,
+        ledger,
+        inputs={
+            "reporting": [
+                {
+                    **common,
+                    "item_id": "18",
+                    "status": "reported",
+                    "evidence_ids": [footnote["evidence_id"]],
+                    "rationale": "Note four states when the team learned the assignment.",
+                },
+                {
+                    **common,
+                    "item_id": "22a",
+                    "status": "not_found",
+                    "evidence_ids": [],
+                    "rationale": "The indexed text contains no participant flow diagram.",
+                },
+            ]
+        },
+    )
+    by_id = {row["item_id"]: row for row in result["reporting_checklist"]}
+    assert by_id["18"]["status"] == "reported"
+    assert by_id["18"]["evidence_ids"] == [footnote["evidence_id"]]
+    assert by_id["22a"]["status"] == "unverifiable"
+    assert by_id["22a"]["source_gaps"] == ["ms"]
+    assert not any(r["subject_key"] == "consort_2025.22a" for r in result["observations"])

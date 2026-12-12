@@ -87,7 +87,7 @@ CLAIM = {
     "estimand_id",
 }
 NUMBER = {"point_estimate", "lower", "upper", "interval_level", "numerator", "denominator"}
-DECIMAL = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
+DECIMAL = re.compile(r"[+−-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+−-]?[0-9]+)?")
 
 
 def _string(value):
@@ -206,6 +206,34 @@ def _spec(row, evidence):
         raise ValueError("Unknown or inapplicable field requires a reason and no value.")
 
 
+P_LABEL = r"p(?:[- ]value)?"
+P_NUMBER = r"(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:[eE][+−-]?[0-9]+)?"
+P_TERM = rf"(?P<op><=|>=|[<>=≤≥])?\s*(?P<number>{P_NUMBER})"
+P_INPUT = re.compile(rf"(?:{P_LABEL}\s*)?{P_TERM}", re.IGNORECASE)
+P_IN_TEXT = re.compile(rf"(?<!\w){P_LABEL}\s*{P_TERM}(?!\w|\.\d)", re.IGNORECASE)
+
+
+def appraisal_decimal(raw: str) -> Decimal:
+    """Parse an already validated display, retaining its original string in the ledger."""
+    return Decimal(raw.replace("−", "-"))
+
+
+def _reported_p_value(raw, evidence):
+    if not isinstance(raw, str):
+        return False
+    proposed = P_INPUT.fullmatch(raw.strip())
+    if not proposed or len(raw) > 128 or not 0 <= appraisal_decimal(proposed["number"]) <= 1:
+        return False
+    for anchor in evidence:
+        unit = anchor["raw_value"].strip()
+        # A table cell may omit the P label; in prose require the explicit P label.
+        cell = P_INPUT.fullmatch(unit)
+        candidates = [cell] if cell else P_IN_TEXT.finditer(unit)
+        if any((m["op"], m["number"]) == (proposed["op"], proposed["number"]) for m in candidates):
+            return True
+    return False
+
+
 def _result(row, evidence):
     if not evidence or not _string(row.get("analysis_id")) or not _string(row.get("endpoint_id")):
         raise ValueError("Appraisal results require an analysis, endpoint and exact source.")
@@ -218,7 +246,7 @@ def _result(row, evidence):
                 f"Result {field} requires a finite decimal string preserving precision."
             )
         try:
-            num = Decimal(value)
+            num = appraisal_decimal(value)
         except InvalidOperation as exc:
             raise ValueError("Invalid appraisal decimal.") from exc
         if not num.is_finite() or (
@@ -230,7 +258,7 @@ def _result(row, evidence):
             for e in evidence
         ):
             raise ValueError(f"Result {field} does not occur with the declared sign and precision.")
-    if row.get("p_value") is not None and not _literal(row["p_value"], evidence):
+    if row.get("p_value") is not None and not _reported_p_value(row["p_value"], evidence):
         raise ValueError("Reported p-value must preserve its source notation.")
     for field in RESULT - NUMBER - {"arm_order", "precision"}:
         if row.get(field) is not None and not _string(row[field]):
@@ -243,6 +271,36 @@ def _result(row, evidence):
         type(row["precision"]) is not int or row["precision"] < 0
     ):
         raise ValueError("Decimal precision must be a nonnegative integer.")
+
+
+def _bind_threshold(value, anchors, linked_results):
+    """Require an independently anchored statement naming the threshold and its scale."""
+    named = re.fullmatch(rf"([+−-]?{P_NUMBER})\s*(.*)", value.strip())
+    if not named:
+        raise ValueError("Unsupported threshold notation; retain the passage as a proposed fact.")
+    number, units = named.groups()
+    result_units = {r["units"] for r in linked_results if r.get("units")}
+    if not units and len(result_units) == 1:
+        units = next(iter(result_units))
+    if not units or (result_units and units.casefold() not in {u.casefold() for u in result_units}):
+        raise ValueError("The threshold needs a defined scale matching the linked result.")
+    result_refs = {e for row in linked_results for e in row["evidence_ids"]}
+    boundary = rf"(?<![.\w+−-]){re.escape(number)}\s*{re.escape(units)}(?![\w-])"
+    marker = re.compile(
+        r"\b(?:thresholds?|margins?|MCID|minimum (?:clinically )?important differences?)\b", re.I
+    )
+    stated_value = re.compile(marker.pattern + r"(?:\(s\))?[^\d.;]{0,32}?" + boundary, re.I)
+    for anchor in anchors:
+        if anchor["evidence_id"] in result_refs:
+            continue
+        for clause in re.split(r";|\n|(?<=[.!?])\s+|,?\s+(?:but|whereas)\s+", anchor["raw_value"]):
+            if stated_value.search(clause) and not re.search(
+                r"\b(?:no|unknown|unavailable|undefined|observed|estimated|not established)\b",
+                clause,
+                re.I,
+            ):
+                return
+    raise ValueError("The threshold magnitude and scale need a distinct cited threshold statement.")
 
 
 def _claim(row, evidence, results, index, reports):
@@ -274,7 +332,16 @@ def _claim(row, evidence, results, index, reports):
         not threshold or not _string(row.get("threshold_rationale"))
     ):
         raise ValueError("Threshold requires source evidence and rationale.")
-    return {"result_ids": matches, "threshold_evidence_ids": [e["evidence_id"] for e in threshold]}
+    fields = {
+        "result_ids": matches,
+        "threshold_evidence_ids": [e["evidence_id"] for e in threshold],
+    }
+    if row.get("threshold") is not None:
+        _bind_threshold(row["threshold"], threshold, [results[k] for k in keys])
+        fields["threshold_justification"] = "requires_independent_review"
+    elif threshold:
+        raise ValueError("Threshold references require an explicit threshold value.")
+    return fields
 
 
 def build_appraisal_evidence(
