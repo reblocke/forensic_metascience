@@ -8,7 +8,10 @@ import re
 import subprocess
 from collections import defaultdict
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, unquote
+
+from pypdf import PdfWriter
+from pypdf.generic import ArrayObject, NameObject, NumberObject, TextStringObject
 
 from research_project.run_manifest import create_run, sha256_file, update_run
 
@@ -133,6 +136,28 @@ def review_markdown(review, links=None):
     return "\n".join(lines)
 
 
+def _fix_pdf_source_destinations(report, links):
+    """Translate Quarto's URI-style PDF fragments into physical remote page destinations."""
+    sources = {href: unquote(href) for href in links.values() if href.lower().endswith(".pdf")}
+    if not sources:
+        return
+    writer = PdfWriter(report, incremental=True)
+    for page in writer.pages:
+        for annotation in page.get("/Annots", []):
+            action = annotation.get_object().get("/A", {})
+            target = action.get("/F")
+            if action.get("/S") != "/GoToR" or not isinstance(target, str) or target not in sources:
+                continue
+            action[NameObject("/F")] = TextStringObject(sources[target])
+            number = re.fullmatch(r"page=([1-9][0-9]*)", str(action.get("/D")))
+            if number:
+                action[NameObject("/D")] = ArrayObject(
+                    [NumberObject(int(number[1]) - 1), NameObject("/Fit")]
+                )
+    if writer.list_objects_in_increment():
+        writer.write(report)
+
+
 def render_appraisal(repo, bundle_path, review, *, html=False, pdf=False):
     """Use an immutable run for the ledger, Markdown and optional Quarto reports."""
     validate_appraisal(review)
@@ -205,6 +230,8 @@ def render_appraisal(repo, bundle_path, review, *, html=False, pdf=False):
                     update_run(manifest, artifact=str(log))
                     if completed.returncode:
                         raise ValueError(f"Quarto {fmt} failed; inspect private log {log}.")
+                    if fmt == "pdf":
+                        _fix_pdf_source_destinations(directory / "review.pdf", links)
                     update_run(manifest, artifact=str(directory / f"review.{fmt}"))
         verify_sources()
         update_run(manifest, status="completed")

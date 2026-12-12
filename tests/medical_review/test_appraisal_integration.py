@@ -141,3 +141,56 @@ def test_source_inspection_can_establish_reporting_omission_without_a_quote(work
     finding = next(i for i in review["issues"] if i["subject_key"] == "consort_2025.2")
     assert finding["inspected_source_version_ids"] == reading["inspected_source_version_ids"]
     assert finding["state"] == "reporting_gap"
+
+
+@pytest.mark.report_integration
+def test_physical_pdf_source_page_in_rendered_reports(workspace):
+    from hashlib import sha256
+    from pathlib import Path
+    from urllib.parse import quote
+
+    from pypdf import PdfWriter
+    from test_appraisal_report import model
+
+    from research_project.inspect_sr.records import source_version_id
+    from research_project.medical_review.appraisal_report import render_appraisal
+    from research_project.medical_review.records import content_hash, identity, read_json
+
+    if not shutil.which("quarto"):
+        if os.environ.get("FORENSICS_REQUIRE_REPORT_INTEGRATION") == "1":
+            pytest.fail("Quarto required for PDF source-page navigation.")
+        pytest.skip("Quarto unavailable.")
+
+    repo, bundle_path, *_ = workspace
+    bundle = read_json(bundle_path)
+    source = bundle["documents"][0]
+    paper = (repo / source["path"]).with_name("Trial paper.pdf")
+    writer = PdfWriter()
+    for _ in range(37):
+        writer.add_blank_page(width=100, height=100)
+    writer.write(paper)
+    digest = sha256(paper.read_bytes()).hexdigest()
+    version = source_version_id(source["source_id"], digest)
+    source.update(path=str(paper.relative_to(repo)), sha256=digest, source_version_id=version)
+    bundle["evidence"] = []
+    bundle_path = bundle_path.with_name("pdf-bundle.json")
+    write_json(bundle_path, bundle)
+    review = model()
+    del review["review_id"]
+    review.update(bundle_sha256=content_hash(bundle), sources=[source])
+    review["evidence"][0].update(
+        source_id=source["source_id"], source_version_id=version, locator="page=37"
+    )
+    review["review_id"] = identity("appraisal", review)
+    run = render_appraisal(repo, bundle_path, review, html=True, pdf=True)
+    directory = run / "reports/appraisal"
+    relpath = os.path.relpath(paper, directory)
+    assert f'href="{quote(relpath)}#page=37"' in (directory / "review.html").read_text()
+    actions = [
+        annotation.get_object().get("/A", {})
+        for page in PdfReader(directory / "review.pdf").pages
+        for annotation in page.get("/Annots", [])
+    ]
+    (source_action,) = (a for a in actions if a.get("/S") == "/GoToR")
+    assert Path(directory, source_action["/F"]).resolve() == paper
+    assert source_action["/D"] == [36, "/Fit"]
