@@ -73,13 +73,21 @@ def _decisions(previous, current, supplied, old, new):
                 (old_anchors[x]["source_id"], old_anchors[x]["source_version_id"])
                 for x in old[a]["evidence_ids"]
             }
-            changed = any(
-                any(
-                    src == new_anchors[x]["source_id"]
-                    and version != new_anchors[x]["source_version_id"]
-                    for src, version in versions
+            if old[a]["check_id"] == "core.reporting":
+                if old[a].get("subject_key") != new[b].get("subject_key"):
+                    raise ValueError("Reporting repair must address the same checklist item.")
+                inspected = set(old[a].get("inspected_source_version_ids", []))
+                versions.update(
+                    (source["source_id"], source["source_version_id"])
+                    for source in previous["sources"]
+                    if source.get("source_version_id") in inspected
                 )
-                for x in anchors
+            current_versions = {
+                (new_anchors[x]["source_id"], new_anchors[x]["source_version_id"]) for x in anchors
+            }
+            original_sources = {source_id for source_id, _ in versions}
+            changed = any(
+                source_id in original_sources for source_id, _ in current_versions - versions
             )
             if (
                 not changed
@@ -105,6 +113,30 @@ def compare_appraisals(previous, current, decisions=None):
         raise ValueError("Current bundle predates previous bundle.")
     old = {i["issue_id"]: i for i in previous["issues"]}
     new = {i["issue_id"]: i for i in current["issues"]}
+
+    # Reported checklist rows stay in the compact checklist. Only an earlier
+    # reporting concern needs a corresponding successor in a revision comparison.
+    def reporting_scope(row):
+        return row["study_id"], row.get("comparison_id"), row.get("endpoint_id")
+
+    checklist = current.get("module_outputs", {}).get("design", {}).get("reporting_checklist", [])
+    reported = {
+        (reporting_scope(item), item.get("subject_key", f"{item['pack']}.{item['item_id']}")): item
+        for item in checklist
+        if item["status"] == "reported" and item["evidence_ids"]
+    }
+    for key, issue in old.items():
+        if key in new or issue["check_id"] != "core.reporting":
+            continue
+        item = reported.get((reporting_scope(issue), issue.get("subject_key")))
+        if item:
+            new[key] = {
+                **issue,
+                "state": "supported",
+                "problem": item["rationale"],
+                "evidence_ids": item["evidence_ids"],
+                "inspected_source_version_ids": item["inspected_source_version_ids"],
+            }
     mappings = _decisions(previous, current, decisions, old, new)
     changes = []
     matched = set()

@@ -90,13 +90,18 @@ def assemble_appraisal(bundle, plan, ledger, modules):
         field + "s": {r[field]: r for r in ledger[group]}
         for field, group in (("claim_id", "claims"), ("result_id", "results"))
     }
+    checklist = modules.get("design", {}).get("reporting_checklist", [])
     omissions = {
         (_scope(item), f"{item['pack']}.{item['item_id']}"): item["inspected_source_version_ids"]
-        for item in modules.get("design", {}).get("reporting_checklist", [])
+        for item in checklist
         if item["status"] == "not_found" and not item["source_gaps"]
     }
     groups = {}
-    assessed = set()
+    assessed = {
+        (_scope(item), "core.reporting")
+        for item in checklist
+        if item["status"] in {"reported", "not_applicable"} and item["evidence_ids"]
+    }
     for payload in modules.values():
         for row in payload["observations"]:
             unit = (_scope(row), row["check_id"])

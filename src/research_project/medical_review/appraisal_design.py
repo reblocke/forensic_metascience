@@ -172,6 +172,7 @@ def _checklist(scope, pack, notes, sources, evidence, coverage, publications):
                 **dict(zip(SCOPE, key, strict=True)),
                 **item,
                 "pack": pack["pack"],
+                "subject_key": f"{pack['pack']}.{item_id}",
                 "doi": pack["doi"],
                 "source_sha256": pack["sha256"],
                 "kind": "reporting_standard",
@@ -372,7 +373,7 @@ def assess_loaded_design(
                             _observation(
                                 key,
                                 "core.reporting",
-                                f"{item['pack']}.{item['item_id']}",
+                                item["subject_key"],
                                 "optional"
                                 if item["edition_applicability"] == "later_guidance"
                                 else "reporting_gap",

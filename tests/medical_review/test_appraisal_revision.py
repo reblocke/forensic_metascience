@@ -106,6 +106,17 @@ def test_removing_claim_or_adding_access_does_not_prove_repair():
         compare_appraisals(old, new, decisions)
     assert compare_appraisals(old, snapshot(2, []))["changes"][0]["status"] == "unverifiable"
 
+    # One older version alongside the cited version does not make the latter new.
+    old["evidence"].append(
+        {**old["evidence"][0], "evidence_id": "earlier", "source_version_id": "v0"}
+    )
+    old["issues"][0]["evidence_ids"].append("earlier")
+    del old["review_id"]
+    old["review_id"] = identity("appraisal", old)
+    decisions["previous_review_id"] = old["review_id"]
+    with pytest.raises(ValueError, match="changed source"):
+        compare_appraisals(old, new, decisions)
+
 
 def test_rejects_drift_wrong_scope_and_reverse_revision():
     a, b = snapshot(1, [row("a")]), snapshot(2, [row("a")])

@@ -194,3 +194,96 @@ def test_physical_pdf_source_page_in_rendered_reports(workspace):
     (source_action,) = (a for a in actions if a.get("/S") == "/GoToR")
     assert Path(directory, source_action["/F"]).resolve() == paper
     assert source_action["/D"] == [36, "/Fit"]
+
+
+def test_reporting_omission_requires_a_changed_inspected_source_and_supported_reassessment(
+    workspace,
+):
+    from research_project.inspect_sr.records import source_version_id
+    from research_project.medical_review.appraisal_intake import prepare_manuscript
+    from research_project.medical_review.records import read_json
+
+    repo = workspace[0]
+    study = "registration-example"
+    paper = repo / "draft.txt"
+    paper.write_text("Fictional randomized trial.\n")
+    registration = "Registry: fictional-registry-480, https://example.invalid/480, 1 July 2025."
+    original = prepare_manuscript(repo, study, paper, design="randomized", stage="results")
+    paper.write_text("Fictional randomized trial.\n" + registration + "\n")
+    revision = prepare_manuscript(
+        repo, study, paper, design="randomized", stage="results", revision=2
+    )
+
+    def inspect(path, status, source_id):
+        _, plan, ledger = load_appraisal_evidence(repo, path, check_id="core.reporting")
+        source = next(s for s in ledger["sources"] if s["source_id"] == source_id)
+        reading = {
+            **{k: plan["scopes"][0].get(k) for k in ("study_id", "comparison_id", "endpoint_id")},
+            "pack": "consort_2025",
+            "item_id": "2",
+            "status": status,
+            "rationale": "Trial registration information was " + status.replace("_", " ") + ".",
+            "inspected_source_version_ids": [source["source_version_id"]],
+            "evidence_ids": [
+                e["evidence_id"]
+                for e in ledger["evidence"]
+                if e["source_id"] == source_id and e["raw_value"] == registration
+            ],
+        }
+        assessment = path.with_name(path.stem + "-reading.json")
+        write_json(
+            assessment,
+            {
+                "schema_version": "appraisal_review_inputs_v1",
+                "ledger_id": ledger["ledger_id"],
+                "design": {"reporting": [reading]},
+            },
+        )
+        run = appraise(repo, path, check_id="core.reporting", assessments=assessment)
+        result = load_review_snapshot(repo, run)
+        return result, reading["evidence_ids"]
+
+    old, prior_refs = inspect(original, "not_found", "manuscript")
+    new, new_refs = inspect(revision, "reported", "manuscript")
+    (omission,) = old["issues"]
+    assert prior_refs == omission["evidence_ids"] == [] and omission["state"] == "reporting_gap"
+    assert new["issues"] == []
+    (reporting,) = (r for r in new["scope_coverage"] if r["check_id"] == "core.reporting")
+    assert reporting["observation_coverage"] == "assessed_units"
+    (changed,) = compare_appraisals(old, new)["changes"]
+    assert changed["previous_issue_id"] == changed["current_issue_id"] == omission["issue_id"]
+    assert changed["current_state"] == "supported" and changed["current_evidence_ids"] == new_refs
+    decision = {
+        "previous_review_id": old["review_id"],
+        "current_review_id": new["review_id"],
+        "decisions": [
+            {
+                "previous_issue_id": omission["issue_id"],
+                "current_issue_id": omission["issue_id"],
+                "decision": "resolved",
+                "reviewer": "synthetic reviewer",
+                "rationale": "The revised manuscript gives the registry, URL and date.",
+                "evidence_ids": new_refs,
+            }
+        ],
+    }
+    assert compare_appraisals(old, new)["changes"][0]["status"] == "changed"
+    assert compare_appraisals(old, new, decision)["changes"][0]["status"] == "resolved"
+
+    # Replacing the old manuscript with a newly supplied supplement cannot demonstrate its repair.
+    bundle = read_json(revision)
+    source = bundle["documents"][0]
+    source.update(
+        source_id="new-supplement",
+        role="supplement",
+        source_version_id=source_version_id("new-supplement", source["sha256"]),
+    )
+    replacement = revision.with_name("supplement-only.json")
+    write_json(replacement, bundle)
+    other, added = inspect(replacement, "reported", "new-supplement")
+    decision["current_review_id"] = other["review_id"]
+    decision["decisions"][0]["evidence_ids"] = added
+    with pytest.raises(ValueError, match="changed source"):
+        compare_appraisals(old, other, decision)
+    no_reading = load_review_snapshot(repo, appraise(repo, replacement, check_id="core.reporting"))
+    assert compare_appraisals(old, no_reading)["changes"][0]["status"] == "unverifiable"
