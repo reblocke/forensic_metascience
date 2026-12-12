@@ -108,7 +108,7 @@
   },
   "benchmark_sha256": {
     "plan.json": "1df120a351ec059479377765bcf6e03c8849f6e5f6bd2506d199285176d49f79",
-    "protocol.md": "e2b8c0541e56f01ab69b88d79c7605d062ac1a22775d790277a65783071fa3f1",
+    "protocol.md": "691432de87342cdeee20249476946d2d1e36fad75df1205ace9b13e51ba27643",
     "references.json": "0c796c71186e94f7678c34a5c9b7beba55e3d062bbe82eec217018af071d937f",
     "sources.json": "13cf63689e3bf2ed7a1ca863dac941b10373fbcc5355a9e8ea18e413af70d242"
   },

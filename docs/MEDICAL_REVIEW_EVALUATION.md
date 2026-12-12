@@ -50,7 +50,7 @@ provide engineering evidence only. No live evaluation is started by this file.
 
 ## Appraisal refactor baseline (FM-APP-01)
 
-PR #26 is the comparison release for the author-oriented refactor. The [frozen
+PR #26 is the comparison release for the unified manuscript review. The [frozen
 inventory](../config/medical_review/benchmark_v1/baseline.json) records its Git
 commit, per-file SHA-256 hashes, 43 checks across 11 domains, source roles,
 safeguards and routes. Twenty-eight checks route to clinical trials before

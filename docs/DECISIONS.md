@@ -1,6 +1,6 @@
 # Decisions (architecture + scientific choices)
 
-## 2026-12-11 — Freeze the author-appraisal comparison at PR #26
+## 2026-12-11 — Freeze the unified manuscript review comparison at PR #26
 
 [Issue #28](https://github.com/reblocke/forensic_metascience/issues/28) uses
 `ef0c8e1` for both the strong single reviewer and the catalogue-v3 medical
