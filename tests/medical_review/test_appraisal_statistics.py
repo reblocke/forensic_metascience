@@ -415,3 +415,71 @@ def test_noninferiority_method_requires_timing_and_construction(workspace):
     assert compare()["classification"] == "supported_across_interval"
     item["request"]["context"]["margin_timing"] = "unknown"
     assert compare()["classification"] == "cannot_assess"
+
+
+@pytest.mark.parametrize(
+    ("statement", "status"),
+    [
+        ("Sixteen intervention participants had an event recorded by day 30.", "supported"),
+        ("17 intervention participants had an event recorded by day 30.", "discrepant"),
+        ("Sixteen control participants had an event recorded by day 30.", "unassessed"),
+        ("Sixteen intervention participants had an infection recorded by day 30.", "unassessed"),
+        ("Sixteen intervention participants had an event recorded by day 90.", "unassessed"),
+        (
+            "Sixteen intervention participants had an event, so the treatment was effective.",
+            "unassessed",
+        ),
+    ],
+)
+def test_descriptive_count_uses_a_count_check(workspace, statement, status):
+    repo = workspace[0]
+    bp, ep = appraisal_trial(workspace, manuscript_only=True)
+    bundle = read_json(bp)
+    source = bundle["documents"][0]
+    path = repo / source["path"]
+    path.write_text(
+        statement
+        + "\nTable 2: 16 events among 100 intervention participants with observed day-30 outcome.\n"
+    )
+    source["sha256"] = sha256(path.read_bytes()).hexdigest()
+    source["source_version_id"] = source_version_id("ms", source["sha256"])
+    write_json(bp, bundle)
+    scope = {
+        "study_id": "synthetic",
+        "comparison_id": "trial",
+        "endpoint_id": "events",
+        "analysis_id": "observed",
+    }
+    result = {
+        **scope,
+        "key": "table",
+        "numerator": "16",
+        "denominator": "100",
+        "scale": "count",
+        "units": "participants",
+        "arm_order": ["intervention"],
+        "horizon": "30 days",
+        "population": "assigned intervention participants",
+        "references": [{"source_id": "ms", "locator": "line=2"}],
+    }
+    claim = {
+        **scope,
+        "key": "count",
+        "text": statement,
+        "category": "description",
+        "certainty": "reported",
+        "link_status": "matched",
+        "result_keys": ["table"],
+        "references": [{"source_id": "ms", "locator": "line=1"}],
+    }
+    write_json(
+        ep, {"schema_version": "appraisal_extraction_v1", "claims": [claim], "results": [result]}
+    )
+    _, plan, ledger = load_appraisal_evidence(repo, bp, ep)
+    out = assess_statistics(repo, bundle, plan, ledger)
+    assert [r["state"] for r in out["observations"]] == [status]
+    record = out["observations"][0]
+    assert record["check_id"] == "core.claim_evidence"
+    assert record["result_ids"] == [ledger["results"][0]["result_id"]]
+    assert len(record["evidence_ids"]) == 2
+    assert not any(term in record["repair"].lower() for term in ("interval", "threshold", "mcid"))

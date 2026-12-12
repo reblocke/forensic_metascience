@@ -36,6 +36,12 @@ methods from a keyword in narrative text. A restricted module or endpoint
 can only contribute observations from its selected checks and authorized
 source versions.
 
+A descriptive count is compared with its linked, separately located source
+count for the same group, counting unit and observation window. The comparison
+records agreement at the reported level. It flags conflicting counts and
+identifies scope details that still need review. This comparison uses the
+claim-to-evidence check.
+
 Each `claim_intervals` row names an exact `claim_id`, linked `result_id` and
 a [version 2 comparator request](MEDICAL_REVIEW.md#whole-confidence-interval-appraisal).
 Copy source evidence IDs from the indexed claim and result. Any threshold
