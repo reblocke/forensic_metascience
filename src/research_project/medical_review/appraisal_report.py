@@ -1,0 +1,145 @@
+"""Render and recover private, source-linked manuscript appraisals."""
+
+from __future__ import annotations
+
+import os
+import subprocess
+from pathlib import Path
+from urllib.parse import quote
+
+from research_project.run_manifest import create_run, update_run
+
+from .appraisal_revision import validate_appraisal
+from .audit import recorded_artifact, validate_run_artifacts
+from .records import PRIVATE_RUNS, PRIVATE_SOURCES, private_path, read_json, write_json
+from .reporting import _escaped
+
+LEDGER = "processed/appraisal/revision_ledger.json"
+SECTIONS = (
+    ("material", "Material scientific concerns"),
+    ("reporting", "Reporting and clarification"),
+    ("optional", "Optional improvements"),
+    ("supported", "Supported claims and checks"),
+    ("unassessed", "Open questions"),
+)
+
+
+def _text(value):
+    return _escaped(" ".join(str(value).split()))
+
+
+def review_markdown(review, links=None):
+    """Produce the same feedback and source locators in every output format."""
+    anchors = {e["evidence_id"]: e for e in review["evidence"]}
+    lines = ["# Manuscript appraisal", "", f"Study: {_text(review['study_id'])}", ""]
+    for priority, heading in SECTIONS:
+        rows = [r for r in review["issues"] if r["priority"] == priority]
+        if not rows:
+            continue
+        lines.extend([f"## {heading}", ""])
+        for row in rows:
+            lines.extend(
+                [
+                    f"### {_text(row['problem'])}",
+                    "",
+                    f"{_text(row['domain'])} · {_text(row['state'])}",
+                    "",
+                ]
+            )
+            for key, label in (
+                ("consequence", "Scientific consequence"),
+                ("alternative", "Alternative explanation"),
+                ("repair", "Suggested action"),
+            ):
+                if row[key]:
+                    lines.extend([f"**{label}.** {_text(row[key])}", ""])
+            for ev_id in row["evidence_ids"]:
+                ev = anchors[ev_id]
+                label = f"{_text(ev['source_id'])}, {_text(ev['locator'])}"
+                href = (links or {}).get(ev["source_version_id"])
+                if href and type(ev.get("page_index")) is int:
+                    href += f"#page={ev['page_index'] + 1}"
+                source = f"[{label}]({href})" if href else label
+                lines.append(f"- {source}. {_text(ev['raw_value'])}")
+            lines.append("")
+    lines.extend(["## Coverage", ""])
+    for state, count in sorted(review["coverage_summary"].items()):
+        lines.append(f"- {_text(state)}: {count}")
+    lines.extend(f"- {_text(gap)}" for gap in review["coverage_gaps"])
+    lines.extend(["", "The ledger records the scope and source versions for this review.", ""])
+    return "\n".join(lines)
+
+
+def render_appraisal(repo, bundle_path, review, *, html=False, pdf=False):
+    """Use an immutable run for the ledger, Markdown and optional Quarto reports."""
+    validate_appraisal(review)
+    repo = repo.resolve()
+    boundary = PRIVATE_SOURCES / review["study_id"]
+    bundle_path = private_path(repo, bundle_path, boundary)
+    root = private_path(repo, PRIVATE_RUNS, PRIVATE_RUNS)
+    run, manifest = create_run(
+        repo_root=repo,
+        output_root=root,
+        study_id=review["study_id"],
+        categories=["medical_review"],
+        config_path=bundle_path,
+        input_paths=[],
+        settings={"appraisal_id": review["review_id"], "offline": True, "html": html, "pdf": pdf},
+    )
+    try:
+        path = run / LEDGER
+        write_json(path, review)
+        update_run(manifest, artifact=str(path))
+        directory = run / "reports/appraisal"
+        directory.mkdir(parents=True)
+        links = {}
+        for source in review["sources"]:
+            if source.get("path") and source.get("availability") == "supplied":
+                target = private_path(repo, Path(source["path"]), boundary)
+                links[source["source_version_id"]] = quote(
+                    os.path.relpath(target, directory), safe="/"
+                )
+        markdown = review_markdown(review, links)
+        md = directory / "review.md"
+        md.write_text(markdown, encoding="utf-8")
+        update_run(manifest, artifact=str(md))
+        if html or pdf:
+            qmd = directory / "review.qmd"
+            qmd.write_text(
+                "---\nformat:\n  html:\n    embed-resources: false\n"
+                "  pdf:\n    latex-auto-install: false\n"
+                "execute:\n  enabled: false\n---\n\n" + markdown,
+                encoding="utf-8",
+            )
+            update_run(manifest, artifact=str(qmd))
+            for fmt, selected in (("html", html), ("pdf", pdf)):
+                if selected:
+                    completed = subprocess.run(
+                        ["quarto", "render", qmd.name, "--to", fmt],
+                        cwd=directory,
+                        capture_output=True,
+                        timeout=180,
+                    )
+                    log = directory / f"quarto-{fmt}.log"
+                    log.write_bytes(completed.stdout + b"\n" + completed.stderr)
+                    update_run(manifest, artifact=str(log))
+                    if completed.returncode:
+                        raise ValueError(f"Quarto {fmt} failed; inspect private log {log}.")
+                    update_run(manifest, artifact=str(directory / f"review.{fmt}"))
+        update_run(manifest, status="completed")
+    except Exception as exc:
+        update_run(manifest, status="failed", error=str(exc))
+        raise
+    return run
+
+
+def load_review_snapshot(repo, run):
+    run = private_path(repo, run, PRIVATE_RUNS)
+    manifest = validate_run_artifacts(repo, run)
+    if manifest["status"] != "completed":
+        raise ValueError("A revision comparison requires a completed review.")
+    review = read_json(recorded_artifact(repo, run, manifest, LEDGER))
+    validate_appraisal(review)
+    if manifest["effective_settings"].get("appraisal_id") != review["review_id"]:
+        raise ValueError("Review differs from run binding.")
+    return review

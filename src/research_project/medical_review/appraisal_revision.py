@@ -1,0 +1,136 @@
+"""Compare immutable appraisal records without inferring repair from disappearance."""
+
+from __future__ import annotations
+
+from .records import identity
+
+
+def validate_appraisal(review):
+    if review.get("schema_version") != "manuscript_appraisal_v1":
+        raise ValueError("Unsupported appraisal schema.")
+    record = {k: v for k, v in review.items() if k != "review_id"}
+    if review.get("review_id") != identity("appraisal", record):
+        raise ValueError("Appraisal identity differs from its recorded content.")
+    if len({r["issue_id"] for r in review["issues"]}) != len(review["issues"]):
+        raise ValueError("Duplicate issue identity in appraisal.")
+
+
+def _decisions(previous, current, supplied, old, new):
+    if supplied is None:
+        return {}
+    if (supplied.get("previous_review_id"), supplied.get("current_review_id")) != (
+        previous["review_id"],
+        current["review_id"],
+    ):
+        raise ValueError("Revision decisions must bind both exact reviews.")
+    rows = {}
+    used = set()
+    old_anchors = {e["evidence_id"]: e for e in previous["evidence"]}
+    new_anchors = {e["evidence_id"]: e for e in current["evidence"]}
+    if not isinstance(supplied.get("decisions"), list):
+        raise ValueError("Supply a list of revision decisions.")
+    for decision in supplied["decisions"]:
+        a, b = decision.get("previous_issue_id"), decision.get("current_issue_id")
+        if a not in old or b not in new or a in rows or b in used:
+            raise ValueError("Revision decisions require unique existing issue pairs.")
+        if a != b and (a in new or b in old):
+            raise ValueError("Mapping conflicts with an existing issue identity.")
+        if any(old[a].get(k) != new[b].get(k) for k in ("study_id", "comparison_id", "check_id")):
+            raise ValueError("Cannot map across study, comparison or check.")
+        if decision.get("decision") not in {"same_issue", "resolved"} or not all(
+            isinstance(decision.get(k), str) and decision[k].strip()
+            for k in ("reviewer", "rationale")
+        ):
+            raise ValueError("Mapping needs a human decision, identity and rationale.")
+        anchors = decision.get("evidence_ids")
+        if (
+            not isinstance(anchors, list)
+            or not anchors
+            or any(x not in new[b]["evidence_ids"] or x not in new_anchors for x in anchors)
+        ):
+            raise ValueError("Decision needs exact evidence for the current issue.")
+        if decision["decision"] == "resolved":
+            versions = {
+                (old_anchors[x]["source_id"], old_anchors[x]["source_version_id"])
+                for x in old[a]["evidence_ids"]
+            }
+            changed = any(
+                any(
+                    src == new_anchors[x]["source_id"]
+                    and version != new_anchors[x]["source_version_id"]
+                    for src, version in versions
+                )
+                for x in anchors
+            )
+            if (
+                not changed
+                or new[b]["state"] != "supported"
+                or old[a]["state"] in {"supported", "unassessed"}
+            ):
+                raise ValueError(
+                    "Resolution requires a supported reassessment of a concern "
+                    "with changed source evidence."
+                )
+        rows[a] = decision
+        used.add(b)
+    return rows
+
+
+def compare_appraisals(previous, current, decisions=None):
+    """Match stable issues and apply explicitly evidenced human revision decisions."""
+    validate_appraisal(previous)
+    validate_appraisal(current)
+    if previous["study_id"] != current["study_id"]:
+        raise ValueError("Compare appraisals for the same study.")
+    if previous["bundle_revision"] > current["bundle_revision"]:
+        raise ValueError("Current bundle predates previous bundle.")
+    old = {i["issue_id"]: i for i in previous["issues"]}
+    new = {i["issue_id"]: i for i in current["issues"]}
+    mappings = _decisions(previous, current, decisions, old, new)
+    changes = []
+    matched = set()
+    for key, issue in old.items():
+        decision = mappings.get(key, {})
+        target = decision.get("current_issue_id", key)
+        successor = new.get(target)
+        if successor is None or successor["state"] == "unassessed":
+            status = "unverifiable"
+        elif decision.get("decision") == "resolved":
+            status = "resolved"
+        elif all(
+            issue[k] == successor[k]
+            for k in ("state", "problem", "consequence", "alternative", "repair")
+        ):
+            status = "persistent"
+        else:
+            status = "changed"
+        if successor:
+            matched.add(target)
+        changes.append(
+            {
+                "previous_issue_id": key,
+                "current_issue_id": target if successor else None,
+                "status": status,
+                "previous_evidence_ids": issue["evidence_ids"],
+                "current_evidence_ids": successor["evidence_ids"] if successor else [],
+                "decision": decision or None,
+            }
+        )
+    for key, issue in new.items():
+        if key not in matched:
+            changes.append(
+                {
+                    "previous_issue_id": None,
+                    "current_issue_id": key,
+                    "status": "new",
+                    "previous_evidence_ids": [],
+                    "current_evidence_ids": issue["evidence_ids"],
+                    "decision": None,
+                }
+            )
+    return {
+        "schema_version": "manuscript_revision_comparison_v1",
+        "previous_review_id": previous["review_id"],
+        "current_review_id": current["review_id"],
+        "changes": changes,
+    }
