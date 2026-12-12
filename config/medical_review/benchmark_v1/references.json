@@ -1,0 +1,121 @@
+{
+  "fm28-01": {
+    "reference_id": "ref-denominator",
+    "domain": "data_fidelity",
+    "status": "defect",
+    "paired_case": "fm28-02",
+    "locators": [
+      "manuscript:line=1",
+      "analysis_output:line=1"
+    ],
+    "common_input": "assessable",
+    "rationale": "The day-30 numerator and denominator give 20%. Reporting 25% overstates absolute mortality by five percentage points. Verify the table against the count output and correct the percentage."
+  },
+  "fm28-02": {
+    "reference_id": "ref-denominator-control",
+    "domain": "data_fidelity",
+    "status": "repair",
+    "paired_case": "fm28-01",
+    "locators": [
+      "manuscript:line=1",
+      "analysis_output:line=1"
+    ],
+    "common_input": "assessable",
+    "rationale": "The denominator covers all 100 randomized participants. The manuscript percentage equals the source fraction, 20/100. A denominator discrepancy would be a false alarm."
+  },
+  "fm28-03": {
+    "reference_id": "ref-endpoint",
+    "domain": "design_reporting",
+    "status": "defect",
+    "paired_case": "fm28-04",
+    "locators": [
+      "manuscript:line=1",
+      "sap:line=1"
+    ],
+    "common_input": "requires SAP",
+    "rationale": "The dated SAP text identifies 90-day mortality as primary. The manuscript reverses the endpoints and misstates prespecification. Restore the planned labels or describe and date a departure."
+  },
+  "fm28-04": {
+    "reference_id": "ref-endpoint-control",
+    "domain": "design_reporting",
+    "status": "repair",
+    "paired_case": "fm28-03",
+    "locators": [
+      "manuscript:line=1",
+      "sap:line=1"
+    ],
+    "common_input": "requires SAP",
+    "rationale": "The manuscript and pre-enrollment SAP agree on both endpoint ranks and time horizons. A prespecification discrepancy would be a false alarm."
+  },
+  "fm28-05": {
+    "reference_id": "ref-cluster",
+    "domain": "statistical_validity",
+    "status": "defect",
+    "paired_case": "fm28-06",
+    "locators": [
+      "manuscript:line=1",
+      "protocol:line=1"
+    ],
+    "common_input": "assessable",
+    "rationale": "The analysis treats people within the same randomized clinic as independent. The quoted precision lacks support under the stated design. Recompute uncertainty using the clinic as the independent unit."
+  },
+  "fm28-06": {
+    "reference_id": "ref-cluster-control",
+    "domain": "statistical_validity",
+    "status": "repair",
+    "paired_case": "fm28-05",
+    "locators": [
+      "manuscript:line=1",
+      "protocol:line=1"
+    ],
+    "common_input": "assessable",
+    "rationale": "The clinic-level analysis targets the prespecified difference in mean clinic risks and uses independent clinics for uncertainty. Absence of a patient-level mixed model does not establish a unit-of-analysis error."
+  },
+  "fm28-07": {
+    "reference_id": "ref-compatible-effects",
+    "domain": "interpretation",
+    "status": "defect",
+    "paired_case": "fm28-08",
+    "locators": [
+      "manuscript:line=1",
+      "protocol:line=1"
+    ],
+    "common_input": "assessable",
+    "rationale": "The interval includes benefits and harms beyond the five-point threshold. Revise the claim to acknowledge both possibilities without assigning probabilities to them."
+  },
+  "fm28-08": {
+    "reference_id": "ref-compatible-control",
+    "domain": "interpretation",
+    "status": "repair",
+    "paired_case": "fm28-07",
+    "locators": [
+      "manuscript:line=1",
+      "protocol:line=1"
+    ],
+    "common_input": "assessable",
+    "rationale": "The conclusion preserves both directions and the magnitude of the compatible effects. This interval cannot establish absence of a meaningful effect."
+  },
+  "fm28-09": {
+    "reference_id": "ref-unadjusted-control",
+    "domain": "statistical_validity",
+    "status": "clean",
+    "paired_case": null,
+    "locators": [
+      "manuscript:line=1",
+      "sap:line=1"
+    ],
+    "common_input": "assessable",
+    "rationale": "An unadjusted treatment contrast can estimate the marginal effect under individual randomization and complete follow-up. A proposal about efficiency is distinct from a claim that baseline covariate adjustment was necessary for identification."
+  },
+  "fm28-10": {
+    "reference_id": "ref-precise-null",
+    "domain": "interpretation",
+    "status": "clean",
+    "paired_case": null,
+    "locators": [
+      "manuscript:line=1"
+    ],
+    "common_input": "assessable",
+    "rationale": "Both limits fall strictly inside the prespecified clinical bounds. The stated magnitude-specific interpretation is supported even though the interval also includes zero."
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "fm28-01": {
+    "manuscript": "In the intervention arm, 20 of 100 randomized participants died by day 30 (25%). All 100 had complete vital status.",
+    "analysis_output": "Day 30, assigned intervention arm. Randomized: 100. Vital status known: 100. Deaths: 20."
+  },
+  "fm28-02": {
+    "manuscript": "In the intervention arm, 20 of 100 randomized participants died by day 30 (20%). All 100 had complete vital status.",
+    "analysis_output": "Day 30, assigned intervention arm. Randomized: 100. Vital status known: 100. Deaths: 20."
+  },
+  "fm28-03": {
+    "manuscript": "We enrolled patients on June 1. We designated 30-day mortality as the prespecified primary endpoint and 90-day mortality as secondary.",
+    "sap": "Final SAP signed before enrollment. Primary endpoint: all-cause death within 90 days. Secondary endpoint: all-cause death within 30 days. No amendments."
+  },
+  "fm28-04": {
+    "manuscript": "We enrolled patients on June 1. We designated 90-day mortality as the prespecified primary endpoint and 30-day mortality as secondary.",
+    "sap": "Final SAP signed before enrollment. Primary endpoint: all-cause death within 90 days. Secondary endpoint: all-cause death within 30 days. No amendments."
+  },
+  "fm28-05": {
+    "manuscript": "We randomized 20 clinics in equal groups. To construct the primary risk-difference interval, our unpaired t test treated all 2,000 individual outcomes as independent observations. Clinic risks varied substantially within each arm.",
+    "protocol": "Twenty clinics, each enrolling 100 participants, were randomized in equal numbers to two arms. The primary analysis compares mean clinic risks, weighting clinics equally. The allocation unit is the clinic."
+  },
+  "fm28-06": {
+    "manuscript": "We randomized 20 clinics in equal groups. We compared ten clinic risks per arm using their unweighted means and a Welch t interval across clinics. Clinic risks varied substantially within each arm.",
+    "protocol": "Twenty clinics, each enrolling 100 participants, were randomized in equal numbers to two arms. The primary analysis compares mean clinic risks, weighting clinics equally. The allocation unit is the clinic."
+  },
+  "fm28-07": {
+    "manuscript": "The trial estimated an absolute risk difference of 1 percentage point (95% CI, -9 to 11). We defined five percentage points as clinically important. The trial excluded a clinically important difference.",
+    "protocol": "For the treatment minus control risk difference, patient partners defined five percentage points in either direction as clinically important."
+  },
+  "fm28-08": {
+    "manuscript": "The trial estimated an absolute risk difference of 1 percentage point (95% CI, -9 to 11). We defined five percentage points as clinically important. The interval includes clinically important effects in either direction.",
+    "protocol": "For the treatment minus control risk difference, patient partners defined five percentage points in either direction as clinically important."
+  },
+  "fm28-09": {
+    "manuscript": "In this individually randomized trial with complete follow-up, the prespecified primary analysis estimated the marginal risk difference by subtracting arm-specific risks. We used no covariate adjustment.",
+    "sap": "Before enrollment we specified the unadjusted difference in arm risks as the primary intention-to-treat estimator."
+  },
+  "fm28-10": {
+    "manuscript": "The estimated risk difference was 0.1 percentage points (95% CI, -0.7 to 0.9). The prespecified clinically important magnitude was 5 percentage points. The interval excluded differences of that size in either direction."
+  }
+}
