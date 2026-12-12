@@ -73,7 +73,7 @@ def _statements(anchors):
 
 def literal_count_observations(plan, ledger, structured):
     """Compare repeated labels within distinct sections of one explicitly scoped manuscript."""
-    from research_project.medical_review.appraisal_fidelity import SCOPE
+    from research_project.medical_review.appraisal_fidelity import SCOPE, source_decimal
 
     active = [
         r
@@ -86,6 +86,7 @@ def literal_count_observations(plan, ledger, structured):
         for s in ledger["sources"]
         if s["role"] == "manuscript" and s["availability"] == "supplied"
     }
+    results = {r["result_id"]: r for r in ledger["results"]}
     by_source = defaultdict(list)
     for anchor in ledger["evidence"]:
         if anchor["source_version_id"] in versions and not anchor["unreviewed_mapping"]:
@@ -110,7 +111,7 @@ def literal_count_observations(plan, ledger, structured):
         for template, *item in _statements(anchors):
             groups[template].append(item)
         for template, records in groups.items():
-            if len({r[0] for r in records}) < 2 or len({r[1] for r in records}) < 2:
+            if len({r[0] for r in records}) < 2:
                 continue
             sources = [r[3] for r in records]
             ids = list(dict.fromkeys(s["evidence_id"] for s in sources))
@@ -121,11 +122,24 @@ def literal_count_observations(plan, ledger, structured):
                 if all(o.get(k) == scope[k] for k in SCOPE)
                 and o["check_id"] == "core.source_consistency"
                 and set(ids) <= set(o["evidence_ids"])
+                and all(
+                    any(
+                        anchor["evidence_id"] in result["evidence_ids"]
+                        and result.get("numerator") is not None
+                        and result.get("denominator") is not None
+                        and source_decimal(result["numerator"]) == pair[0]
+                        and source_decimal(result["denominator"]) == pair[1]
+                        for result in (results[r] for r in o.get("result_ids", []))
+                    )
+                    for _, pair, _, anchor in records
+                )
             ]
             if duplicates:
                 # A later extraction keeps the identity of the manuscript-only concern.
                 if len(duplicates) == 1:
                     duplicates[0]["subject_key"] = subject
+                continue
+            if len({r[1] for r in records}) < 2:
                 continue
             complete = all(r[2] for r in records)
             displays = ", ".join(dict.fromkeys(f"{r[0]} {r[1][0]}/{r[1][1]}" for r in records))

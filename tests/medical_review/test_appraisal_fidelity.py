@@ -497,3 +497,50 @@ def test_direct_manuscript_repeated_denominator_without_extraction(workspace):
     assert check(a, a.replace("120", "100"))[0]["state"] == "discrepant"
     b = "16 of 120 participants had a readmission."
     assert check(b, b.replace("120", "100"))[0]["state"] == "uncertain"
+
+
+def test_source_only_and_verified_repair_keep_the_same_subject(workspace):
+    from hashlib import sha256
+
+    from research_project.inspect_sr.records import source_version_id
+    from research_project.medical_review.appraisal_evidence import load_appraisal_evidence
+    from research_project.medical_review.records import read_json
+
+    subjects = []
+    for revision, numerator in ((1, "14"), (2, "12")):
+        repo, path, extract, *_ = fidelity_trial(workspace, reported=numerator, generated="12")
+        bundle = read_json(path)
+        bundle["revision"] = revision
+        manuscript = bundle["documents"][0]
+        source = repo / manuscript["path"]
+        basis = "intervention participants with observed day-30 outcome"
+        source.write_text(
+            f"Abstract: {numerator} events among 80 {basis}.\n"
+            f"Table 2: 12 events among 80 {basis}.\n"
+        )
+        manuscript["sha256"] = sha256(source.read_bytes()).hexdigest()
+        manuscript["source_version_id"] = source_version_id("ms", manuscript["sha256"])
+        write_json(path, bundle)
+        extraction = read_json(extract)
+        extraction["specification"] = []
+        abstract, output = extraction["results"]
+        table = {
+            **abstract,
+            "key": "manuscript-table",
+            "numerator": "12",
+            "references": [{"source_id": "ms", "locator": "line=2"}],
+        }
+        extraction["results"] = [abstract, table, output]
+        write_json(extract, extraction)
+        raw = assess_fidelity(repo, *load_appraisal_evidence(repo, path))["observations"]
+        if revision == 1:
+            assert len(raw) == 1 and raw[0]["state"] == "discrepant"
+            subjects.append(raw[0]["subject_key"])
+        else:
+            assert raw == []
+        docs = load_appraisal_evidence(repo, path, extract)
+        checked = assess_fidelity(repo, *docs, inputs={"mapping_review": mapping_review(docs[-1])})
+        [item] = checked["observations"]
+        assert item["state"] == ("discrepant" if revision == 1 else "supported")
+        subjects.append(item["subject_key"])
+    assert len(set(subjects)) == 1
