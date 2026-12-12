@@ -7,13 +7,46 @@ import pytest
 from pypdf import PdfReader
 
 from research_project.medical_review.appraisal_cli import appraise
+from research_project.medical_review.appraisal_evidence import load_appraisal_evidence
 from research_project.medical_review.appraisal_example import stage_example
 from research_project.medical_review.appraisal_report import load_review_snapshot
 from research_project.medical_review.appraisal_revision import compare_appraisals
+from research_project.medical_review.records import write_json
 
 
 def review(repo, *, supporting, corrected=False, **options):
     bundle, extract = stage_example(repo, supporting=supporting, corrected=corrected)
+    if corrected:
+        # Only the synthetic regression supplies a simulated independent source review.
+        _, _, ledger = load_appraisal_evidence(repo, bundle, extract)
+        records = [
+            {
+                "record_id": r["result_id"],
+                "evidence_ids": r["evidence_ids"],
+                "disposition": "source_verified",
+                "rationale": "Matched the fictional example's counts and population.",
+            }
+            for r in ledger["results"]
+        ]
+        decisions = {
+            "schema_version": "appraisal_mapping_review_v1",
+            "ledger_id": ledger["ledger_id"],
+            "source_bytes_reviewed": True,
+            "source_semantics_reviewed": True,
+            "records": records,
+            "date": "2026-12-11T12:00:00Z",
+            "human_identity": "synthetic test fixture",
+        }
+        path = extract.parent / "simulated-assessment.json"
+        write_json(
+            path,
+            {
+                "schema_version": "appraisal_review_inputs_v1",
+                "ledger_id": ledger["ledger_id"],
+                "fidelity": {"mapping_review": decisions},
+            },
+        )
+        options["assessments"] = path
     run = appraise(repo, bundle, extraction=extract, **options)
     return run, load_review_snapshot(repo, run)
 

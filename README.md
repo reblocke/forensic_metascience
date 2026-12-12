@@ -10,6 +10,7 @@ final judgments.
 
 | Your goal | What the code provides | Start here |
 |---|---|---|
+| Get constructive feedback on a manuscript or protocol | Review potential threats to validity, inspect the evidence for each concern, and compare repairs across versions. | `scripts/medical_review.py appraise`; [manuscript appraisal guide](docs/MANUSCRIPT_APPRAISAL.md) |
 | Screen a published study | Extract evidence, run selected forensic checks and retain method outputs, coverage and optional PDF reports. | `scripts/run_pipeline.sh`; [forensic contracts](docs/CREDIBILITY_CRITERIA.md) |
 | Prepare private prediction checks | Extract text and scaffold transcription for summary-statistic, classification, calibration and cohort-flow checks. Calculations need populated tables. | `scripts/run_manuscript_review.sh`; [example below](#private-prediction-manuscripts) |
 | Conduct an INSPECT-SR review | The pinned 21-check catalogue, source-linked evidence, independent reviewer submissions, adjudication, finalization and controlled synthesis export. | `scripts/inspect_sr.py`; [review guide](docs/INSPECT_SR.md) |
