@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 from collections import defaultdict
 from pathlib import Path
@@ -40,6 +41,7 @@ def _text(value):
 def review_markdown(review, links=None):
     """Produce the same feedback and source locators in every output format."""
     anchors = {e["evidence_id"]: e for e in review["evidence"]}
+    claims = {row["claim_id"]: row["text"] for row in review["claims"]}
     lines = ["# Manuscript appraisal", "", f"Study: {_text(review['study_id'])}", ""]
     for priority, heading in SECTIONS:
         rows = [r for r in review["issues"] if r["priority"] == priority]
@@ -51,10 +53,17 @@ def review_markdown(review, links=None):
                 [
                     f"### {_text(row['problem'])}",
                     "",
-                    f"{_text(row['domain'])} · {_text(row['state'])}",
+                    f"{_text(row['domain'].replace('_', ' '))} · {_text(row['state'].replace('_', ' '))}",
                     "",
                 ]
             )
+            scope = [row.get(k) for k in ("comparison_id", "endpoint_id")]
+            if any(scope):
+                lines.extend(
+                    ["**Comparison and endpoint.** " + _text(" / ".join(filter(None, scope))), ""]
+                )
+            for claim_id in row.get("claim_ids", []):
+                lines.extend([f"**Manuscript claim.** {_text(claims[claim_id])}", ""])
             for key, label in (
                 ("consequence", "Scientific consequence"),
                 ("alternative", "Alternative explanation"),
@@ -75,6 +84,10 @@ def review_markdown(review, links=None):
                 href = (links or {}).get(ev["source_version_id"])
                 if href and type(ev.get("page_index")) is int:
                     href += f"#page={ev['page_index'] + 1}"
+                elif href and href.lower().endswith(".pdf"):
+                    page = re.fullmatch(r"page=([1-9][0-9]*)", ev["locator"])
+                    if page:
+                        href += f"#page={page[1]}"
                 source = f"[{label}]({href})" if href else label
                 lines.append(f"- {source}. {_text(ev['raw_value'])}")
             lines.append("")

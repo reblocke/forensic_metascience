@@ -53,8 +53,13 @@ def model():
 
 
 def test_markdown_communicates_action_and_exact_sources_once_and_lists_gaps():
-    report = review_markdown(model())
+    review = model()
+    review["claims"] = [{"claim_id": "event-count", "text": "Sixteen participants had an event."}]
+    review["issues"][0].update(claim_ids=["event-count"], endpoint_id="day30")
+    report = review_markdown(review)
     for phrase in (
+        "Sixteen participants had an event.",
+        "day30",
         "The population is unclear.",
         "Name the population for each count.",
         "Table 1, population row",
