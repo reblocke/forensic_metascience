@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from pathlib import Path
 
 from research_project.medical_review import claim_interval
@@ -345,6 +346,102 @@ def _interval(row, ledger, bundle, plan, entities, checks):
     return native, obs
 
 
+_COUNT_WORDS = (
+    "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
+    "fifteen sixteen seventeen eighteen nineteen"
+).split()
+
+
+def _reported_count(claim, result, anchors):
+    """Recognize a bounded single-arm count statement and verify its displayed scope."""
+    arms = result.get("arm_order") or []
+    units = result.get("units")
+    horizon = re.fullmatch(r"([0-9]+) days?", str(result.get("horizon", "")), re.I)
+    numerator = result.get("numerator")
+    if (
+        len(arms) != 1
+        or not isinstance(units, str)
+        or not re.fullmatch(r"[a-zA-Z]+", units)
+        or not horizon
+        or not isinstance(numerator, str)
+        or not re.fullmatch(r"[0-9]+", numerator)
+    ):
+        return None
+    # Restrict automatic support to one literal descriptive sentence. Complex or compound
+    # claims retain their links for source review, even if they contain the correct number.
+    pop = rf"{re.escape(arms[0])} {re.escape(units.rstrip('s'))}s?"
+    count = r"[0-9]+|" + "|".join(_COUNT_WORDS)
+    match = re.fullmatch(
+        rf"(?P<n>{count}) {pop} (?:had|experienced|reported) (?:an? |at least one )?"
+        rf"(?P<event>[a-z]+)(?: recorded| observed)? (?:by day |within ){horizon[1]}(?: days?)?\.?",
+        claim["text"].strip(),
+        re.I,
+    )
+    if match is None:
+        return None
+    event = re.escape(match["event"].removesuffix("s"))
+    # A matching number elsewhere on a page cannot corroborate a count. Require a
+    # separately located count of the named event in the same arm and time window.
+    number = rf"(?<![.\w−+\-]){re.escape(numerator)}(?![.\w])"
+    source = rf"{number}\s+{event}(?:s|es)?\b"
+    time = rf"\b(?:day[- ]{horizon[1]}|{horizon[1]}[- ]days?)\b"
+    if not any(
+        re.search(source, line, re.I)
+        and re.search(rf"\b{pop}\b", line, re.I)
+        and re.search(time, line, re.I)
+        for key in result["evidence_ids"]
+        if key not in claim["evidence_ids"]
+        for line in anchors[key]["raw_value"].splitlines()
+    ):
+        return None
+    token = match["n"].lower()
+    return int(token) if token.isdigit() else _COUNT_WORDS.index(token)
+
+
+def _descriptive_observation(claim, linked, lookup):
+    refs = [*claim["evidence_ids"], *(key for r in linked for key in r["evidence_ids"])]
+    state, problem = "unassessed", "The descriptive count needs a matched result and source."
+    consequence = (
+        "The number of people or events in the stated group and time window remains unresolved."
+    )
+    repair = "Identify the original count, its counting unit, group and observation window."
+    if len(linked) == 1 and claim["link_status"] in {"matched", "supported", "contradicted"}:
+        result = linked[0]
+        n = _reported_count(claim, result, lookup)
+        if n is not None:
+            if n == int(result["numerator"]):
+                state = "supported"
+                problem = f"The statement and linked result both report {n}."
+                consequence = (
+                    "The counts agree for the stated group and time window, given the mapped unit."
+                )
+                repair = "Retain the descriptive wording and the link to the source count."
+            else:
+                state = "discrepant"
+                problem = (
+                    f"The statement gives {n}. The linked source reports {result['numerator']}."
+                )
+                consequence = (
+                    "Readers receive different counts for the stated group and time window."
+                )
+                repair = (
+                    "Check the original count and reconcile the statement with the linked result."
+                )
+    observation = _observation(
+        claim,
+        "core.claim_evidence",
+        "count/" + claim["key"],
+        state,
+        problem,
+        consequence,
+        "Counting events and counting people can differ when a participant has repeated events.",
+        repair,
+        refs,
+    )
+    observation["result_ids"] = [r["result_id"] for r in linked]
+    return observation
+
+
 def assess_statistics(repo: Path, bundle: dict, plan: dict, ledger: dict, *, inputs=None):
     """Appraise proposed mappings from the shared offline evidence workflow."""
     validate_appraisal_plan(repo, bundle, plan)
@@ -404,10 +501,18 @@ def assess_statistics(repo: Path, bundle: dict, plan: dict, ledger: dict, *, inp
         observations.append(obs)
     assessed_claims = {row["claim_id"] for row in inputs["claim_intervals"]}
     for claim in ledger["claims"]:
+        if claim["claim_id"] in assessed_claims:
+            continue
+        linked = [entities[k] for k in claim["result_ids"]]
         if (
-            claim["claim_id"] in assessed_claims
-            or (_scope(claim), claim_interval.CHECK_ID) not in checks
+            claim.get("category") in {"description", "descriptive", "descriptive_count"}
+            and claim.get("certainty") in {"reported", "descriptive", "estimate_description"}
+            and all(r.get("scale") in {"count", "event count", "participant count"} for r in linked)
         ):
+            if (_scope(claim), "core.claim_evidence") in checks:
+                observations.append(_descriptive_observation(claim, linked, lookup))
+            continue
+        if (_scope(claim), claim_interval.CHECK_ID) not in checks:
             continue
         observations.append(
             _observation(
