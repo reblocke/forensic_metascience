@@ -66,7 +66,16 @@ def _consolidate(rows, check):
         issue[key] = sorted({v for row in rows for v in row.get(key, [])})
     states = {r["state"] for r in rows}
     state = original["state"] if len(states) == 1 else "uncertain"
-    issue.update(state=state, priority=PRIORITIES[state])
+    issue.update(
+        state=state,
+        priority=PRIORITIES[state],
+        owner=None,
+        disposition="pending_review",
+        resolution_status={
+            "supported": "no_repair_requested",
+            "unassessed": "awaiting_evidence",
+        }.get(state, "open"),
+    )
     for key in ("problem", "consequence", "alternative", "repair"):
         issue[key] = " ".join(dict.fromkeys(r[key] for r in rows))
     return issue

@@ -64,6 +64,9 @@ def test_consolidation_preserves_disagreement_and_unique_scientific_issue():
     assert len(model["issues"]) == 1
     issue = model["issues"][0]
     assert issue["state"] == "uncertain" and issue["priority"] == "material"
+    assert issue["owner"] is None
+    assert issue["disposition"] == "pending_review"
+    assert issue["resolution_status"] == "open"
     assert len(issue["proposals"]) == 3
     assert model["coverage_summary"] == {"assessed_units": 1}
     assert model["scientific_qualification"] == "pending"

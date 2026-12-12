@@ -60,6 +60,8 @@ def test_markdown_communicates_action_and_exact_sources_once_and_lists_gaps():
     for phrase in (
         "Sixteen participants had an event.",
         "day30",
+        "trial-count",
+        "revision_ledger.json",
         "The population is unclear.",
         "Name the population for each count.",
         "Table 1, population row",

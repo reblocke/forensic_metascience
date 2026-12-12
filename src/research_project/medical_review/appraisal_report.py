@@ -61,6 +61,18 @@ def review_markdown(review, links=None):
                     "",
                 ]
             )
+            handle = row["issue_id"].removeprefix("scientificissue_")[:16]
+            register = "../../" + LEDGER
+            status = str(row.get("resolution_status", "open")).replace("_", " ")
+            disposition = str(row.get("disposition", "pending_review")).replace("_", " ")
+            owner = row.get("owner") or "Unassigned"
+            lines.extend(
+                [
+                    f"[Issue {_text(handle)}]({register}) · {_text(owner)} · "
+                    f"{_text(disposition)} · {_text(status)}",
+                    "",
+                ]
+            )
             scope = [row.get(k) for k in ("comparison_id", "endpoint_id")]
             if any(scope):
                 lines.extend(
