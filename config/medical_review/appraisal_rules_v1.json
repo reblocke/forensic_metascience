@@ -1,0 +1,1246 @@
+{
+  "schema_version": "medical_appraisal_catalogue_v1",
+  "source_hashes": {
+    "check_catalogue.json": "0d5aff6ca5b52a04d533bda4c4985aae190790f2e809730d2e3da838d81096c5",
+    "statistical_appraisal_v1.md": "c096cc964f717ad9734597b1242e477722d37ef0f5d939ae010d1049e86e8d87"
+  },
+  "conditions": {
+    "all": [
+      {}
+    ],
+    "trial": [
+      {
+        "design": [
+          "randomized",
+          "quasi_randomized"
+        ]
+      }
+    ],
+    "cluster": [
+      {
+        "trial_features": [
+          "cluster"
+        ]
+      }
+    ],
+    "observational": [
+      {
+        "design": [
+          "observational",
+          "target_trial"
+        ]
+      }
+    ],
+    "observational_causal": [
+      {
+        "design": [
+          "observational",
+          "target_trial"
+        ],
+        "aim": [
+          "causal"
+        ]
+      }
+    ],
+    "routine": [
+      {
+        "data_sources": [
+          "ehr",
+          "claims",
+          "registry",
+          "routine"
+        ]
+      }
+    ],
+    "diagnostic": [
+      {
+        "design": [
+          "diagnostic"
+        ]
+      },
+      {
+        "aim": [
+          "diagnostic"
+        ]
+      }
+    ],
+    "prediction": [
+      {
+        "design": [
+          "prediction"
+        ]
+      },
+      {
+        "aim": [
+          "prognostic",
+          "prediction"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "stage": [
+          "results"
+        ]
+      }
+    ],
+    "subgroup": [
+      {
+        "endpoint_features": [
+          "subgroups",
+          "heterogeneity"
+        ]
+      }
+    ],
+    "noninferiority": [
+      {
+        "trial_features": [
+          "noninferiority",
+          "equivalence"
+        ]
+      }
+    ],
+    "competing": [
+      {
+        "endpoint_features": [
+          "competing_events"
+        ]
+      }
+    ],
+    "recurrent": [
+      {
+        "endpoint_features": [
+          "recurrent_counts"
+        ]
+      }
+    ],
+    "harms": [
+      {
+        "endpoint_features": [
+          "harms"
+        ]
+      }
+    ],
+    "implementation": [
+      {
+        "aim": [
+          "implementation",
+          "health_services"
+        ]
+      }
+    ],
+    "economics": [
+      {
+        "aim": [
+          "economic",
+          "health_services"
+        ]
+      },
+      {
+        "endpoint_features": [
+          "spending"
+        ]
+      }
+    ]
+  },
+  "rule_defaults": {
+    "version": 1,
+    "coverage_unit": "scoped_comparison_or_endpoint",
+    "evidence_requirements": "Locate the source passage or cells for this comparison and record the relevant qualification or counterevidence.",
+    "severity_guidance": "Base priority on a verified consequence for the estimate, claim, or decision. Record missing evidence separately."
+  },
+  "checks": [
+    {
+      "check_id": "core.source_consistency",
+      "primary_domain": "data_fidelity",
+      "prior_owner": "core",
+      "dependencies": [],
+      "question": "Reconcile claims with tables, figures, notes and source versions. Check population, comparator, units, denominator, missing observations, horizon, model and error bars (SD, SE or interval). For continuous, skewed, paired or zero-heavy data, does the display reveal the distribution or pairing needed for the claim?",
+      "rationale": "Labels, footnotes, units and source revisions determine whether two reported quantities are comparable.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / core.source_consistency"
+        },
+        {
+          "kind": "methodological_argument",
+          "reference": "statistical_appraisal_v1.md / core.source_consistency (see each row’s basis and counterexample)"
+        }
+      ],
+      "applies_when": "all",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "Consult captions, keys and accessible supplements. A clear aggregate display can answer a question about an aggregate. Parser failures do not establish a manuscript defect. Verify labels, signs and cells against the source.",
+      "deterministic_verifier": null,
+      "repair": "Verify the cells and their labels."
+    },
+    {
+      "check_id": "core.claim_evidence",
+      "primary_domain": "interpretation",
+      "prior_owner": "core",
+      "dependencies": [
+        "data_fidelity"
+      ],
+      "question": "For each comparison, identify the descriptive, diagnostic, predictive, causal or decision aim and its estimand. Cite the claim and its analytical evidence, explain the consequence of a mismatch, and address the strongest supported alternative. For before-after improvement consider enrollment at an extreme, regression to the mean and the comparator.",
+      "rationale": "The stated claim and population determine which result could support it.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / core.claim_evidence"
+        },
+        {
+          "kind": "methodological_argument",
+          "reference": "statistical_appraisal_v1.md / core.claim_evidence (see each row’s basis and counterexample)"
+        }
+      ],
+      "applies_when": "all",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "A descriptive change or predictor association may be exactly the intended result. A protocol calls for the planned approach. Journal prestige, editorial policy, or missing materials cannot establish a manuscript defect.",
+      "deterministic_verifier": null,
+      "repair": "Link the claim to the scoped result or narrow the wording."
+    },
+    {
+      "check_id": "core.statistical_interpretation",
+      "primary_domain": "interpretation",
+      "prior_owner": "core",
+      "dependencies": [],
+      "question": "Check whether definitions and statistical terms communicate the fitted comparison: multivariable versus multivariate models, rate versus risk, association versus independent causal effect, and an observed response versus individual treatment benefit. For a causal reading of secondary coefficients, identify each exposure's adjustment assumptions. Consider measurement or classification error and whether outcome definitions differ between participants. For a claim about clinical importance, compare the estimate and its interval with the justified clinical threshold on the same scale and time horizon.",
+      "rationale": "The scientific conclusion depends on the direction, magnitude and uncertainty of the effect.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / core.statistical_interpretation"
+        },
+        {
+          "kind": "methodological_argument",
+          "reference": "statistical_appraisal_v1.md / core.statistical_interpretation (see each row’s basis and counterexample)"
+        }
+      ],
+      "applies_when": "all",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "Quantify direction or size of bias only when the measurements and error mechanism support it. Distinguish a wording correction from a change in scientific interpretation. If the source gives no basis for a clinical threshold, describe the range of compatible effects and leave clinical importance unresolved.",
+      "deterministic_verifier": null,
+      "repair": "Qualify the conclusion using its compatible range."
+    },
+    {
+      "check_id": "core.clinical_meaning",
+      "primary_domain": "interpretation",
+      "prior_owner": "core",
+      "dependencies": [],
+      "question": "Separate surrogate, patient-important and implementation claims.",
+      "rationale": "Clinical importance depends on an interpretable contrast, units and horizon.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / core.clinical_meaning"
+        }
+      ],
+      "applies_when": "all",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "A precise absolute effect can be informative even without an agreed threshold for clinical importance.",
+      "deterministic_verifier": null,
+      "repair": "State the clinical magnitude and basis of the threshold."
+    },
+    {
+      "check_id": "core.reporting",
+      "primary_domain": "design_reporting",
+      "prior_owner": "core",
+      "dependencies": [],
+      "question": "Can the reader reproduce the material analysis from authorized methods, supplements or code? Identify relevant software and versions, options, variable definitions, responsible analysts or sponsor roles, data/code access, and which test generated each result. Check whether P-value precision and accessible methods are adequate for the claim.",
+      "rationale": "Readers need sufficient methods and source access to understand the study as conducted.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / core.reporting"
+        },
+        {
+          "kind": "methodological_argument",
+          "reference": "statistical_appraisal_v1.md / core.reporting (see each row’s basis and counterexample)"
+        }
+      ],
+      "applies_when": "all",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "A reference to an unavailable supplement identifies missing material. A protected-data access process can support checking. A novel method can be reproducible when defined. Report the exact information needed and why.",
+      "deterministic_verifier": null,
+      "repair": "Specify the missing method or access route."
+    },
+    {
+      "check_id": "trial.assignment",
+      "primary_domain": "design_reporting",
+      "prior_owner": "trial",
+      "dependencies": [],
+      "question": "Inspect assignment mechanism and concealment, including randomized and quasi-randomized designs.",
+      "rationale": "The allocation mechanism and concealment describe different safeguards against selection.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / trial.assignment"
+        }
+      ],
+      "applies_when": "trial",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "An open-label intervention can use concealed random allocation. Predictable parity allocation remains quasi-random even when investigators call it random.",
+      "deterministic_verifier": null,
+      "repair": "Document how the sequence was generated and concealed."
+    },
+    {
+      "check_id": "trial.alignment",
+      "primary_domain": "design_reporting",
+      "prior_owner": "trial",
+      "dependencies": [],
+      "question": "Compare eligibility, assignment, time zero and follow-up.",
+      "rationale": "The protocol question, assigned intervention and comparator define the design target.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / trial.alignment"
+        }
+      ],
+      "applies_when": "trial",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "A planned pairwise contrast may legitimately omit another treatment arm.",
+      "deterministic_verifier": null,
+      "repair": "Specify the comparison and explain the departure."
+    },
+    {
+      "check_id": "trial.clustering",
+      "primary_domain": "statistical_validity",
+      "prior_owner": "trial",
+      "dependencies": [],
+      "question": "Check allocation/analysis units and cluster design.",
+      "rationale": "The allocation unit changes the independence assumptions used for uncertainty estimates.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / trial.clustering"
+        },
+        {
+          "kind": "methodological_argument",
+          "reference": "statistical_appraisal_v1.md / trial.clustering (see each row’s basis and counterexample)"
+        }
+      ],
+      "applies_when": "cluster",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "An analysis of cluster summaries with cluster-level uncertainty can account for cluster allocation.",
+      "deterministic_verifier": null,
+      "repair": "Identify the allocation and analysis units and justify variance estimation."
+    },
+    {
+      "check_id": "trial.analysis_population",
+      "primary_domain": "statistical_validity",
+      "prior_owner": "trial",
+      "dependencies": [
+        "design_reporting"
+      ],
+      "question": "Separate ITT, per-protocol and as-treated contrasts and estimands.",
+      "rationale": "Inclusion after assignment can alter the effect of assignment represented by an estimate.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / trial.analysis_population"
+        }
+      ],
+      "applies_when": "trial",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "An estimand targeting adherence can use a suitably justified adherence analysis.",
+      "deterministic_verifier": null,
+      "repair": "Name exclusions, their timing and their relation to the estimand."
+    },
+    {
+      "check_id": "trial.intercurrent_events",
+      "primary_domain": "design_reporting",
+      "prior_owner": "trial",
+      "dependencies": [],
+      "question": "Inspect crossover, adherence, contamination and missing outcomes.",
+      "rationale": "Handling treatment changes, competing events and death defines the clinical question.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / trial.intercurrent_events"
+        }
+      ],
+      "applies_when": "trial",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "A treatment-policy estimand can intentionally retain events after switching.",
+      "deterministic_verifier": null,
+      "repair": "State how the estimand handles each relevant event."
+    },
+    {
+      "check_id": "trial.prespecification",
+      "primary_domain": "design_reporting",
+      "prior_owner": "trial",
+      "dependencies": [],
+      "question": "Compare the dated protocol, SAP, registry history, amendments and report for changes in participants, endpoints, follow-up, arms, predictors or cutpoints. Establish timing relative to outcome access and the scope of the confirmatory claim.",
+      "rationale": "Dated evidence relative to outcome access distinguishes a planned choice from a retrospective one.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / trial.prespecification"
+        },
+        {
+          "kind": "methodological_argument",
+          "reference": "statistical_appraisal_v1.md / trial.prespecification (see each row’s basis and counterexample)"
+        }
+      ],
+      "applies_when": "trial",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ],
+        [
+          "protocol",
+          "sap",
+          "registry_history"
+        ]
+      ],
+      "counterexamples": "A dated history in one document can establish the sequence relative to outcome access. A cover date, a claim of prespecification alone, or an unavailable plan leaves timing unresolved. A prospective amendment or exploratory analysis can explain a difference. A discrepancy alone cannot establish intent.",
+      "deterministic_verifier": null,
+      "repair": "Cite the dated decision or describe its timing as unresolved."
+    },
+    {
+      "check_id": "observational.time_zero",
+      "primary_domain": "design_reporting",
+      "prior_owner": "observational",
+      "dependencies": [],
+      "question": "Align treatment strategies, eligibility, exposure assignment and follow-up; inspect immortal time and prevalent users.",
+      "rationale": "Eligibility, assignment and follow-up must align for the specified observational contrast.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / observational.time_zero"
+        }
+      ],
+      "applies_when": "observational",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "Do not demand causal identification for a descriptive aim. State the specific mechanism before asserting bias or its direction. Matching does not remove every source of confounding.",
+      "deterministic_verifier": null,
+      "repair": "Give an explicit time origin and exposure assignment window."
+    },
+    {
+      "check_id": "observational.confounding",
+      "primary_domain": "statistical_validity",
+      "prior_owner": "observational",
+      "dependencies": [],
+      "question": "For a causal contrast, justify adjustment by covariate timing and role, including indication, severity, frailty, access, adherence and trajectories. Check significance-driven selection, unmeasured confounders, mediators and colliders. For causal claims about secondary coefficients (the Table 2 fallacy), identify each exposure's own adjustment assumptions.",
+      "rationale": "A nonrandomized causal contrast requires a defensible adjustment strategy for the target effect.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / observational.confounding"
+        },
+        {
+          "kind": "methodological_argument",
+          "reference": "statistical_appraisal_v1.md / observational.confounding (see each row’s basis and counterexample)"
+        }
+      ],
+      "applies_when": "observational_causal",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "A prognostic coefficient can describe conditional association. Different exposures may require different adjustment sets. A mediator may belong in a specifically identified direct-effect analysis. Specify the mechanism before assigning bias direction.",
+      "deterministic_verifier": null,
+      "repair": "Explain covariate timing and the assumed confounding mechanism."
+    },
+    {
+      "check_id": "observational.selection",
+      "primary_domain": "statistical_validity",
+      "prior_owner": "observational",
+      "dependencies": [],
+      "question": "Inspect post-baseline conditioning and utilization-driven selection. Identify who entered the analysis or received testing and how conditioning on a shared consequence could alter the specific contrast.",
+      "rationale": "Selection into the analytic sample may change the target population or induce dependence.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / observational.selection"
+        },
+        {
+          "kind": "methodological_argument",
+          "reference": "statistical_appraisal_v1.md / observational.selection (see each row’s basis and counterexample)"
+        }
+      ],
+      "applies_when": "observational",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "An eligibility restriction can define the target population. Explain the relevant causal paths before alleging selection bias.",
+      "deterministic_verifier": null,
+      "repair": "Describe the selection process and relevant assumptions."
+    },
+    {
+      "check_id": "observational.positivity",
+      "primary_domain": "statistical_validity",
+      "prior_owner": "observational",
+      "dependencies": [],
+      "question": "Check overlap, positivity and assumptions remaining after matching or weighting.",
+      "rationale": "Treatment comparisons require support within the relevant covariate strata.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / observational.positivity"
+        }
+      ],
+      "applies_when": "observational_causal",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "A restricted target population may have adequate overlap despite limited support outside that population.",
+      "deterministic_verifier": null,
+      "repair": "Describe overlap and the population supported by the data."
+    },
+    {
+      "check_id": "rwd.phenotype",
+      "primary_domain": "data_fidelity",
+      "prior_owner": "rwd",
+      "dependencies": [],
+      "question": "Check temporal and population validity of codes, repeated codes, labs, medications and procedure definitions. Examine misclassification of the outcome, exposure or confounders and differential testing or capture.",
+      "rationale": "A recorded code or phenotype can measure a construct differently across populations or periods.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / rwd.phenotype"
+        },
+        {
+          "kind": "methodological_argument",
+          "reference": "statistical_appraisal_v1.md / rwd.phenotype (see each row’s basis and counterexample)"
+        }
+      ],
+      "applies_when": "routine",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "Absence of a code may reflect incomplete capture. Determine the error mechanism before inferring attenuation, exaggeration or reversal. Fit-for-purpose validation can support the definition.",
+      "deterministic_verifier": null,
+      "repair": "Document the phenotype and evidence for its intended use."
+    },
+    {
+      "check_id": "rwd.capture",
+      "primary_domain": "data_fidelity",
+      "prior_owner": "rwd",
+      "dependencies": [],
+      "question": "Inspect temporal anchoring, linkage, out-of-network capture and observation completeness.",
+      "rationale": "Observation and coding processes determine which events appear in routine records.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / rwd.capture"
+        }
+      ],
+      "applies_when": "routine",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "Absence of a code is not absence of disease. Explain how requiring a test, lab, note or encounter changes cohort selection instead of issuing generic collider warnings.",
+      "deterministic_verifier": null,
+      "repair": "Explain capture limits and likely missing events."
+    },
+    {
+      "check_id": "rwd.denominators",
+      "primary_domain": "data_fidelity",
+      "prior_owner": "rwd",
+      "dependencies": [],
+      "question": "Distinguish participant/encounter units, utilization selection and denominator definitions.",
+      "rationale": "Accrual, enrollment and observation windows determine who could contribute an outcome.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / rwd.denominators"
+        }
+      ],
+      "applies_when": "routine",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "Continuous coverage can define the target population when justified by the question.",
+      "deterministic_verifier": null,
+      "repair": "Reconcile eligible and observed denominators."
+    },
+    {
+      "check_id": "diagnosis.reference_standard",
+      "primary_domain": "data_fidelity",
+      "prior_owner": "diagnosis",
+      "dependencies": [],
+      "question": "Inspect reference-standard validity, incorporation/verification concerns and index/reference timing.",
+      "rationale": "The reference measurement affects estimates of diagnostic accuracy.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / diagnosis.reference_standard"
+        }
+      ],
+      "applies_when": "diagnostic",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "Case-control sampling fractions are not clinical prevalence. Joint likelihood ratios require an explicit dependence assumption. Bias direction needs supporting design evidence.",
+      "deterministic_verifier": null,
+      "repair": "Describe verification, timing and limitations of the reference."
+    },
+    {
+      "check_id": "diagnosis.sampling",
+      "primary_domain": "design_reporting",
+      "prior_owner": "diagnosis",
+      "dependencies": [],
+      "question": "Check sampling scheme, threshold selection and indeterminate results. Distinguish a fixed clinical operating point from a threshold tuned using outcomes in the accuracy sample.",
+      "rationale": "The participant spectrum and sampling design govern interpretation of diagnostic estimates.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / diagnosis.sampling"
+        },
+        {
+          "kind": "methodological_argument",
+          "reference": "statistical_appraisal_v1.md / diagnosis.sampling (see each row’s basis and counterexample)"
+        }
+      ],
+      "applies_when": "diagnostic",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "Sensitivity and specificity can directly address a fixed-threshold diagnostic question. Case-control sampling fractions do not establish clinical prevalence.",
+      "deterministic_verifier": null,
+      "repair": "Describe recruitment and the represented clinical spectrum."
+    },
+    {
+      "check_id": "diagnosis.counts",
+      "primary_domain": "data_fidelity",
+      "prior_owner": "diagnosis",
+      "dependencies": [],
+      "question": "Assess source-reconstructable 2x2 counts, sensitivity, specificity and likelihood ratios.",
+      "rationale": "The underlying cross-classification is needed to verify diagnostic quantities.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / diagnosis.counts"
+        }
+      ],
+      "applies_when": "diagnostic",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "Case-control sampling fractions are not clinical prevalence. Joint likelihood ratios require an explicit dependence assumption. Bias direction needs supporting design evidence.",
+      "deterministic_verifier": null,
+      "repair": "Reconcile test counts, cutoffs and missing classifications."
+    },
+    {
+      "check_id": "diagnosis.intended_use",
+      "primary_domain": "interpretation",
+      "prior_owner": "diagnosis",
+      "dependencies": [],
+      "question": "Evaluate intended-use applicability and prevalence assumptions.",
+      "rationale": "A diagnostic test claim depends on a specified population, decision and clinical setting.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / diagnosis.intended_use"
+        }
+      ],
+      "applies_when": "diagnostic",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "Case-control sampling fractions are not clinical prevalence. Joint likelihood ratios require an explicit dependence assumption. Bias direction needs supporting design evidence.",
+      "deterministic_verifier": null,
+      "repair": "Relate the claim to that intended use."
+    },
+    {
+      "check_id": "prediction.leakage",
+      "primary_domain": "data_fidelity",
+      "prior_owner": "prediction",
+      "dependencies": [],
+      "question": "Trace prediction time, horizon and predictor availability through patient, site or time splits. Within each validation repeat, check preprocessing, imputation, cutpoint and variable selection, tuning and model fitting for use of validation outcomes.",
+      "rationale": "Information unavailable at the index time changes the task a model actually predicts.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / prediction.leakage"
+        },
+        {
+          "kind": "methodological_argument",
+          "reference": "statistical_appraisal_v1.md / prediction.leakage (see each row’s basis and counterexample)"
+        }
+      ],
+      "applies_when": "prediction",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "An externally fixed transformation can be applied to validation data. Check which observations informed each fitted step.",
+      "deterministic_verifier": null,
+      "repair": "Trace predictor timestamps and availability at use."
+    },
+    {
+      "check_id": "prediction.performance",
+      "primary_domain": "statistical_validity",
+      "prior_owner": "prediction",
+      "dependencies": [],
+      "question": "Match validation measures and uncertainty to intended use. For absolute risk, inspect calibration over the supported range at the claimed horizon, including support at the extremes, censoring and competing events where relevant. Distinguish ranking (AUROC), probability error (Brier or log score), fixed-threshold performance and decision utility.",
+      "rationale": "Performance estimates depend on case mix, validation setting and the metric estimated.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / prediction.performance"
+        },
+        {
+          "kind": "methodological_argument",
+          "reference": "statistical_appraisal_v1.md / prediction.performance (see each row’s basis and counterexample)"
+        }
+      ],
+      "applies_when": "prediction",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "AUROC can answer a ranking question. Strictly increasing transformations preserve ranking and AUROC even when calibration changes. A strictly decreasing transformation reverses the score order. Calibration curves need adequate data at the extremes. Groups or a goodness-of-fit P value alone give limited evidence of calibration.",
+      "deterministic_verifier": null,
+      "repair": "Specify the performance measure, horizon and validation uncertainty."
+    },
+    {
+      "check_id": "prediction.validation",
+      "primary_domain": "design_reporting",
+      "prior_owner": "prediction",
+      "dependencies": [],
+      "question": "Distinguish apparent, internally validated and external performance. Relate overfitting and precision to the candidate parameters and tuning choices, available outcome information, and the new population in which performance is claimed.",
+      "rationale": "Development and validation samples describe different evidence for transportability.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / prediction.validation"
+        },
+        {
+          "kind": "methodological_argument",
+          "reference": "statistical_appraisal_v1.md / prediction.validation (see each row’s basis and counterexample)"
+        }
+      ],
+      "applies_when": "prediction",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "A counts-per-parameter heuristic cannot demonstrate validation. A development study can report internal validation with bounded claims. Evaluate external transport or deployment only when implicated.",
+      "deterministic_verifier": null,
+      "repair": "Describe the split, cohort independence and intended use."
+    },
+    {
+      "check_id": "prediction.benefit",
+      "primary_domain": "interpretation",
+      "prior_owner": "prediction",
+      "dependencies": [],
+      "question": "Distinguish diagnostic, prognostic risk and treatment-benefit prediction.",
+      "rationale": "Predictive discrimination alone does not demonstrate patient benefit from acting on a prediction.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / prediction.benefit"
+        }
+      ],
+      "applies_when": "prediction",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "A development study need not include a deployment trial. High AUROC alone does not establish clinical utility or treatment benefit.",
+      "deterministic_verifier": null,
+      "repair": "State what decision or benefit was actually evaluated."
+    },
+    {
+      "check_id": "inference.sample_size",
+      "primary_domain": "design_reporting",
+      "prior_owner": "inference",
+      "dependencies": [],
+      "question": "Identify the planning target in interpretable units and why it mattered: an important difference, anticipated effect, precision or prediction target. Trace the design inputs (baseline risk or variability, allocation, dependence, attrition, alpha and power as applicable) to the reported sample size.",
+      "rationale": "The design target and feasible precision determine what a study can resolve.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / inference.sample_size"
+        },
+        {
+          "kind": "methodological_argument",
+          "reference": "statistical_appraisal_v1.md / inference.sample_size (see each row’s basis and counterexample)"
+        }
+      ],
+      "applies_when": "all",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "Pilot effects can inform scenarios and nuisance parameters. Generic standardized effects need clinical context. For a fixed cohort assess attainable precision and the claim, without requesting observed power.",
+      "deterministic_verifier": null,
+      "repair": "Give the sample-size or precision basis for the specified contrast."
+    },
+    {
+      "check_id": "inference.procedure_estimand",
+      "primary_domain": "statistical_validity",
+      "prior_owner": "inference",
+      "dependencies": [],
+      "question": "Identify the population quantity (mean, median, rank contrast, association or change) and the procedure behind the result. Check whether a normality pretest switched targets, whether a rank test supports the reported location shift or a correlation targets monotone versus linear association, how a sparse 2-by-2 table was sampled or conditioned on, and whether baseline adjustment and absolute or percent change answer the question, particularly near a zero baseline.",
+      "rationale": "The statistical procedure must estimate the stated quantity under identifiable assumptions.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / inference.procedure_estimand"
+        },
+        {
+          "kind": "methodological_argument",
+          "reference": "statistical_appraisal_v1.md / inference.procedure_estimand (see each row’s basis and counterexample)"
+        }
+      ],
+      "applies_when": "all",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "Distribution diagnostics can accompany a prespecified analysis. Mean spending can be relevant despite skew. A rank comparison needs additional distributional assumptions for a median-shift interpretation. Fisher's exact test can be valid. An unadjusted randomized change contrast may lose precision yet estimate the intended effect.",
+      "deterministic_verifier": null,
+      "repair": "Specify the estimator and explain its relationship to the estimand."
+    },
+    {
+      "check_id": "inference.variable_representation",
+      "primary_domain": "statistical_validity",
+      "prior_owner": "inference",
+      "dependencies": [],
+      "question": "For modeled continuous predictors, outcomes or confounders, identify cutpoints, who chose them, when, and how the choice affects the target, confounding and uncertainty. Check the assumed shape on the model scale, baseline dependence, change-only or ratio restrictions, proportional hazards, composite weighting, interactions and whether intervals allow for stepwise or univariable selection among candidate terms.",
+      "rationale": "Functional form and categorization can change the contrast or confounding adjustment.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / inference.variable_representation"
+        },
+        {
+          "kind": "methodological_argument",
+          "reference": "statistical_appraisal_v1.md / inference.variable_representation (see each row’s basis and counterexample)"
+        }
+      ],
+      "applies_when": "all",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "A prespecified eligibility or decision threshold defines a different question from an outcome-optimized cutpoint. Display bins can summarize a continuous fit. A justified linear approximation can suffice. Seek evidence that a restriction matters before proposing a more complex model.",
+      "deterministic_verifier": null,
+      "repair": "Justify the form and clinically relevant thresholds."
+    },
+    {
+      "check_id": "inference.dependence",
+      "primary_domain": "statistical_validity",
+      "prior_owner": "inference",
+      "dependencies": [],
+      "question": "When observations can be related, trace the independent sampling or assignment unit through estimation and uncertainty: repeated patient visits, paired measurements, sites or matched sets. Identify the variance estimator, pairing or resampling unit and its implications for the claim.",
+      "rationale": "Repeated records and correlated observations affect uncertainty even when point estimates agree.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / inference.dependence"
+        },
+        {
+          "kind": "methodological_argument",
+          "reference": "statistical_appraisal_v1.md / inference.dependence (see each row’s basis and counterexample)"
+        }
+      ],
+      "applies_when": "all",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "Multiple records can be analyzed with patient-level resampling, a suitable covariance model, or one prespecified patient summary. Counts alone do not establish an independence error or its size. Use trial.clustering specifically for cluster allocation.",
+      "deterministic_verifier": null,
+      "repair": "Explain how the analysis accounts for dependence."
+    },
+    {
+      "check_id": "inference.effects",
+      "primary_domain": "interpretation",
+      "prior_owner": "inference",
+      "dependencies": [],
+      "question": "Trace each principal effect to its comparator, population, horizon, scale and interval. Check odds and hazards described as risk, absolute versus relative change, and the risks and uncertainty behind an NNT. For null or equivalence claims compare the interval with justified clinically important bounds.",
+      "rationale": "Conditional and marginal effects or different effect scales support different interpretations.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / inference.effects"
+        },
+        {
+          "kind": "methodological_argument",
+          "reference": "statistical_appraisal_v1.md / inference.effects (see each row’s basis and counterexample)"
+        }
+      ],
+      "applies_when": "all",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "Separately standardized risks can justify a risk contrast alongside an adjusted OR. Account for noncollapsibility when translating an adjusted OR. A crude baseline risk alone cannot supply a marginal risk ratio. A nonsignificant result may be informative when precise. Clinical equivalence needs justified margins and suitable inference. NNT summarizes net absolute benefit at a stated horizon.",
+      "deterministic_verifier": null,
+      "repair": "Use a result and effect scale appropriate to the claim."
+    },
+    {
+      "check_id": "inference.claim_interval",
+      "primary_domain": "interpretation",
+      "prior_owner": "inference",
+      "dependencies": [
+        "data_fidelity"
+      ],
+      "question": "For each definitive quantitative claim, quote the claim and interval and identify the study, comparison, population, outcome, horizon, estimand, analysis, units and benefit direction. Interpret both endpoints. Does every value support the stated direction, magnitude, importance, equivalence or harm exclusion? Also look for a precise interval that rules out an important effect the authors dismiss as inconclusive. When the output format includes claim_intervals, supply a row for each assessed proposition, including supported and indeterminate cases. Use a null finding_id when there is no matching finding.",
+      "rationale": "A claim about clinically important effects depends on the entire interval and a justified region on its scale.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / inference.claim_interval"
+        },
+        {
+          "kind": "methodological_argument",
+          "reference": "McCaskey and Rainey, doi:10.1515/spp-2015-0001 (whole-interval principle)"
+        }
+      ],
+      "applies_when": "results",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "Use the reported confidence level, sidedness, method and justified bounds on the same scale. Cite the threshold, its rationale and when it was chosen. With no defensible clinical bound, describe the endpoints and leave importance unresolved. Separate estimates, possibilities and decisions from definitive claims. Check rounding, multiplicity and scope. One outcome cannot establish overall safety. Missing sources, an empty response and successful containment establish no study-wide clearance.",
+      "deterministic_verifier": "mccaskey_rainey_claim_interval_v2",
+      "repair": "State the supported effect range and the rationale for any boundary."
+    },
+    {
+      "check_id": "inference.subgroups",
+      "primary_domain": "statistical_validity",
+      "prior_owner": "inference",
+      "dependencies": [],
+      "question": "Require interaction/scale evidence for subgroup differences; distinguish within- and between-study comparisons.",
+      "rationale": "Variation across subgroups requires direct comparison and suitable uncertainty.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / inference.subgroups"
+        },
+        {
+          "kind": "methodological_argument",
+          "reference": "statistical_appraisal_v1.md / inference.subgroups (see each row’s basis and counterexample)"
+        }
+      ],
+      "applies_when": "subgroup",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "Different null crossings do not prove subgroup differences. Nonsignificance is not equivalence and may be informative when precise. Do not demand post-hoc power.",
+      "deterministic_verifier": null,
+      "repair": "Report the interaction or qualify the subgroup claim."
+    },
+    {
+      "check_id": "inference.multiplicity",
+      "primary_domain": "statistical_validity",
+      "prior_owner": "inference",
+      "dependencies": [],
+      "question": "Identify the family of confirmatory claims and actual success or stopping rule (any, all, fixed sequence or interim looks). Trace exploratory status and outcome-dependent selection of participants, endpoints, times, arms, predictors, cutpoints or analyses to dated evidence. Match familywise error control to a confirmatory decision, false discovery rate control to a discovery claim, and pointwise or simultaneous intervals to the intended coverage. Examine uncertainty after selection and distinguish risk from effect modeling.",
+      "rationale": "Multiple candidate hypotheses and analyses change the evidential basis of confirmatory claims.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / inference.multiplicity"
+        },
+        {
+          "kind": "methodological_argument",
+          "reference": "statistical_appraisal_v1.md / inference.multiplicity (see each row’s basis and counterexample)"
+        }
+      ],
+      "applies_when": "all",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "Descriptive estimates or a rule requiring all co-primary endpoints can justify pointwise inference. Ordering tests alone does not establish gatekeeping. All displayed coefficients being significant prompts inspection of candidate models and omissions. The pattern alone cannot establish filtering.",
+      "deterministic_verifier": null,
+      "repair": "Document the testing family and interpret exploratory results accordingly."
+    },
+    {
+      "check_id": "noninferiority.margin",
+      "primary_domain": "design_reporting",
+      "prior_owner": "noninferiority",
+      "dependencies": [],
+      "question": "Inspect the declared margin and rationale, efficacy loss, burdens and harms.",
+      "rationale": "The margin defines the maximum acceptable loss and requires a clinical rationale.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / noninferiority.margin"
+        }
+      ],
+      "applies_when": "noninferiority",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "Do not invent a universal margin or equate declared noninferiority with clinical equivalence. Separate reporting gaps from demonstrated flaws.",
+      "deterministic_verifier": null,
+      "repair": "State the margin, direction, scale and justification."
+    },
+    {
+      "check_id": "noninferiority.estimand",
+      "primary_domain": "statistical_validity",
+      "prior_owner": "noninferiority",
+      "dependencies": [],
+      "question": "Inspect estimand, adherence/crossover, uncertainty and assay sensitivity.",
+      "rationale": "Noninferiority conclusions depend on the target contrast and design assumptions that can pull arms together.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / noninferiority.estimand"
+        }
+      ],
+      "applies_when": "noninferiority",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "An explicit treatment-policy estimand may appropriately include treatment switches.",
+      "deterministic_verifier": null,
+      "repair": "Explain adherence, estimator and sensitivity to alternative assumptions."
+    },
+    {
+      "check_id": "outcomes.competing_events",
+      "primary_domain": "statistical_validity",
+      "prior_owner": "outcomes",
+      "dependencies": [],
+      "question": "Match death/discharge/disenrollment handling and risk/hazard measures to the estimand.",
+      "rationale": "A competing event changes the definition of an event probability or rate.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / outcomes.competing_events"
+        }
+      ],
+      "applies_when": "competing",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "Do not automatically impute after death, treat competing events as ordinary loss, or demand Fine-Gray for every question.",
+      "deterministic_verifier": null,
+      "repair": "State the target quantity and handle competing events consistently."
+    },
+    {
+      "check_id": "outcomes.missingness",
+      "primary_domain": "statistical_validity",
+      "prior_owner": "outcomes",
+      "dependencies": [],
+      "question": "Trace missing observations and denominators by variable, group, time and reason. Which assumptions justify complete-case analysis, missing indicators, last observation carried forward, or imputation? Consider the observation window, uncertainty and sensitivity to a plausible missingness mechanism.",
+      "rationale": "Inference with missing data depends on the mechanism and the target population.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / outcomes.missingness"
+        },
+        {
+          "kind": "methodological_argument",
+          "reference": "statistical_appraisal_v1.md / outcomes.missingness (see each row’s basis and counterexample)"
+        }
+      ],
+      "applies_when": "all",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "Complete cases can address some targets under explicit assumptions. Missingness at prediction time may carry information. Multiple imputation depends on the model. Distinguish a protocol-defined outcome or death from an unobserved value. Unreported handling remains unknown.",
+      "deterministic_verifier": null,
+      "repair": "Describe patterns, assumptions and their consequences."
+    },
+    {
+      "check_id": "outcomes.recurrent_events",
+      "primary_domain": "statistical_validity",
+      "prior_owner": "outcomes",
+      "dependencies": [],
+      "question": "Separate recurrent/first events and days-alive/free definitions.",
+      "rationale": "Recurrent events involve within-person dependence, follow-up and terminal events.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / outcomes.recurrent_events"
+        }
+      ],
+      "applies_when": "recurrent",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "Time to first event can be the planned endpoint even if recurrences also occur.",
+      "deterministic_verifier": null,
+      "repair": "Define the event summary and dependence assumptions."
+    },
+    {
+      "check_id": "harms.ascertainment",
+      "primary_domain": "data_fidelity",
+      "prior_owner": "harms",
+      "dependencies": [],
+      "question": "Inspect instruments, populations, denominators, observation time and missing ascertainment.",
+      "rationale": "Observation windows and surveillance determine which adverse events enter the evidence.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / harms.ascertainment"
+        }
+      ],
+      "applies_when": "harms",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "Passive capture can answer a question restricted to documented severe adverse events.",
+      "deterministic_verifier": null,
+      "repair": "Report the ascertainment process, denominators and risk window."
+    },
+    {
+      "check_id": "harms.interpretation",
+      "primary_domain": "interpretation",
+      "prior_owner": "harms",
+      "dependencies": [],
+      "question": "Separate reported events from treatment effects; relate benefits, burdens and absolute effects.",
+      "rationale": "The strength of a safety conclusion depends on the events sought and the precision available.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / harms.interpretation"
+        },
+        {
+          "kind": "methodological_argument",
+          "reference": "statistical_appraisal_v1.md / harms.interpretation (see each row’s basis and counterexample)"
+        }
+      ],
+      "applies_when": "harms",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "Similar event counts do not establish safety with limited ascertainment or precision. Do not manufacture clinical-importance thresholds.",
+      "deterministic_verifier": null,
+      "repair": "Calibrate the safety claim to event counts, follow-up and uncertainty."
+    },
+    {
+      "check_id": "implementation.fidelity",
+      "primary_domain": "data_fidelity",
+      "prior_owner": "implementation",
+      "dependencies": [],
+      "question": "Compare intended and delivered interventions, exposure, adaptations and implementation fidelity.",
+      "rationale": "Intervention delivery and adaptation determine whether the observed exposure matches the planned intervention.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / implementation.fidelity"
+        }
+      ],
+      "applies_when": "implementation",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "A pragmatic intervention may prospectively allow local adaptations.",
+      "deterministic_verifier": null,
+      "repair": "Describe actual delivery and deviations using source records."
+    },
+    {
+      "check_id": "implementation.economics",
+      "primary_domain": "interpretation",
+      "prior_owner": "implementation",
+      "dependencies": [],
+      "question": "Inspect payer/system perspective, spending horizon, death/disenrollment, implementation cost and net cost.",
+      "rationale": "Spending and savings claims require a perspective, horizon and relevant costs.",
+      "references": [
+        {
+          "kind": "repository_heuristic",
+          "reference": "medical catalogue v3 / implementation.economics"
+        }
+      ],
+      "applies_when": "economics",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "counterexamples": "Retain economics for health-services aims. Spending prediction, utilization reduction, savings and cost effectiveness are distinct.",
+      "deterministic_verifier": null,
+      "repair": "Clarify the perspective, costs included and stated economic claim."
+    }
+  ]
+}

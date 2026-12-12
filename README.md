@@ -106,6 +106,11 @@ uv run --offline --locked python scripts/medical_review.py import-reviewer \
   --input data/private/medical_reviews/my_study/upstream.json --offline
 ```
 
+For an appraisal across data fidelity, design and reporting, statistical validity,
+and interpretation, add `--appraisal` and declare the study characteristics in
+the bundle. To narrow the questions, select one domain or check.
+[Appraisal routing and rule guide](docs/APPRAISAL_ROUTING.md)
+
 Planning writes no files or model requests. Initial profiles are `clinical_trial`,
 `observational_rwd`, `diagnostic_accuracy` and `prediction_model`; unresolved
 designs retain unknown applicability and broad review questions.
