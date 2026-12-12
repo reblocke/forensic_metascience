@@ -93,6 +93,13 @@ def parser() -> argparse.ArgumentParser:
     filters.add_argument("--check", help="Select one stable appraisal check ID.")
     plan.add_argument("--dry-run", action="store_true")
     plan.add_argument("--offline", action="store_true")
+    fidelity = commands.add_parser(
+        "appraisal-fidelity", help="Inspect local result and measurement comparisons as JSON."
+    )
+    fidelity.add_argument("--bundle", type=Path, required=True)
+    fidelity.add_argument("--input", type=Path, help="Offline evidence extraction JSON.")
+    fidelity.add_argument("--checks", type=Path, help="Optional private mappings and input review.")
+    fidelity.add_argument("--offline", required=True, action="store_true")
     evidence = commands.add_parser(
         "appraisal-evidence", help="Index local sources and render proposed evidence mappings."
     )
@@ -332,6 +339,17 @@ def main() -> int:
                     },
                 }
             print(json.dumps(result, sort_keys=True))
+        elif args.operation == "appraisal-fidelity":
+            from research_project.medical_review.appraisal_evidence import load_appraisal_evidence
+            from research_project.medical_review.appraisal_fidelity import assess_fidelity
+
+            bundle, plan, ledger = load_appraisal_evidence(ROOT, args.bundle, args.input)
+            inputs = (
+                read_json(private_path(ROOT, args.checks, PRIVATE_SOURCES / bundle["study_id"]))
+                if args.checks
+                else None
+            )
+            print(json.dumps(assess_fidelity(ROOT, bundle, plan, ledger, inputs=inputs), indent=2))
         elif args.operation == "appraisal-evidence":
             from research_project.medical_review.appraisal_evidence_review import (
                 save_appraisal_evidence,
