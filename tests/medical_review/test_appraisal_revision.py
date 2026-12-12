@@ -137,3 +137,27 @@ def test_human_cannot_resolve_mortality_with_repaired_rash_endpoint():
     }
     with pytest.raises(ValueError, match="scope"):
         compare_appraisals(old, new, decision)
+
+
+def test_matched_access_comparison_identifies_new_source_location_without_claiming_repair():
+    previous = snapshot(1, [row("population")])
+    current = snapshot(1, [row("population")])
+    current["evidence"].append(
+        {
+            "evidence_id": "output-cell",
+            "source_id": "output",
+            "source_version_id": "output-v1",
+            "locator": "row=2;column=denominator",
+        }
+    )
+    current["issues"][0]["evidence_ids"].append("output-cell")
+    current.pop("review_id")
+    current["review_id"] = identity("appraisal", current)
+    change = compare_appraisals(previous, current)["changes"][0]
+    assert change["status"] == "persistent"
+    assert change["previous_state"] == change["current_state"] == "discrepant"
+    assert change["added_locations"] == [current["evidence"][-1]]
+    assert change["removed_locations"] == []
+
+    disappearing = compare_appraisals(current, previous)["changes"][0]
+    assert disappearing["removed_locations"] == [current["evidence"][-1]]

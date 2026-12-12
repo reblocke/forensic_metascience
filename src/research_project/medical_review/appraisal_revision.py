@@ -147,6 +147,22 @@ def compare_appraisals(previous, current, decisions=None):
                     "decision": None,
                 }
             )
+
+    def locations(review):
+        fields = ("evidence_id", "source_id", "source_version_id", "locator")
+        return {e["evidence_id"]: {k: e[k] for k in fields} for e in review["evidence"]}
+
+    previous_locations, current_locations = locations(previous), locations(current)
+    for change in changes:
+        before = old.get(change["previous_issue_id"], {})
+        after = new.get(change["current_issue_id"], {})
+        change["previous_state"] = before.get("state")
+        change["current_state"] = after.get("state")
+        change["previous_assessment"] = before.get("problem")
+        change["current_assessment"] = after.get("problem")
+        a, b = set(change["previous_evidence_ids"]), set(change["current_evidence_ids"])
+        change["added_locations"] = [current_locations[k] for k in sorted(b - a)]
+        change["removed_locations"] = [previous_locations[k] for k in sorted(a - b)]
     return {
         "schema_version": "manuscript_revision_comparison_v1",
         "previous_review_id": previous["review_id"],
