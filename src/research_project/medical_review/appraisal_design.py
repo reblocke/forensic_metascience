@@ -128,6 +128,8 @@ def _checklist(scope, pack, notes, sources, evidence, coverage, publications):
         if s["availability"] != "supplied"
         or coverage[s["source_version_id"]]["status"] != "indexed"
     ]
+    if not any(s["role"] != "supplement" and s["availability"] == "supplied" for s in potential):
+        gaps.append("primary_document_not_supplied")
     output = []
     for item_id, item in pack["items"].items():
         note = notes.pop((*key, pack["pack"], item_id), None)
@@ -236,11 +238,13 @@ def _reconcile(scope, field, analysis, records, sources, evidence, facts):
 
     expected, observed = values(active), values(actual)
     complete = all(r["mapping_status"] == "verbatim" for r in active + actual)
-    if scope["stage"] in {"protocol", "sap"}:
+    if len(expected) > 1:
+        state = "competing_source_values"
+    elif scope["stage"] in {"protocol", "sap"}:
         state = "planned_only"
     elif not expected or not observed or not complete:
         state = "unverifiable"
-    elif len(expected) > 1 or len(observed) > 1:
+    elif len(observed) > 1:
         state = "competing_source_values"
     elif expected != observed:
         state = "different_reported_values"

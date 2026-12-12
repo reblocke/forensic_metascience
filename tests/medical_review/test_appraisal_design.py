@@ -301,3 +301,32 @@ def test_documented_assignment_does_not_clear_predictability(workspace):
     assert len(result["reporting_checklist"]) == 42
     assert all(r["status"] == "reported" for r in result["reporting_checklist"])
     assert [r["subject_key"] for r in result["observations"]] == ["predictable_allocation"]
+
+
+def test_absence_in_supplement_alone_cannot_establish_missing_report_item(workspace):
+    from research_project.medical_review.appraisal_design import assess_design
+
+    repo, bundle, _, _ = setup(workspace)
+    bundle["documents"] = [d for d in bundle["documents"] if d["source_id"] != "sup"]
+    manuscript = next(d for d in bundle["documents"] if d["source_id"] == "ms")
+    manuscript["role"] = "supplement"
+    plan = build_appraisal_plan(repo, bundle, module="design_reporting")
+    ledger = build_appraisal_evidence(
+        repo, bundle, {"schema_version": "appraisal_extraction_v1"}, plan=plan
+    )
+    assessment = {
+        **SCOPE,
+        "pack": "consort_2025",
+        "item_id": "1a",
+        "status": "not_found",
+        "evidence_ids": [],
+        "inspected_source_version_ids": [manuscript["source_version_id"]],
+        "rationale": "Only the supplement could be reviewed.",
+    }
+    checklist = assess_design(repo, bundle, plan, ledger, inputs={"reporting": [assessment]})[
+        "reporting_checklist"
+    ]
+    assert (
+        checklist[0]["status"] == "unverifiable"
+        and "primary_document_not_supplied" in checklist[0]["source_gaps"]
+    )
