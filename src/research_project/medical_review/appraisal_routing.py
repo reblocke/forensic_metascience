@@ -254,7 +254,7 @@ def _sources(bundle, scope):
     scoped = set(scope["report_ids"]) - unreviewed
     return [
         doc
-        for doc in bundle["documents"]
+        for doc in [*bundle["documents"], *bundle.get("appraisal_sources", {}).get("documents", [])]
         if (
             doc["availability"] == "supplied"
             and doc.get("permissions", {}).get("local_processing") is True

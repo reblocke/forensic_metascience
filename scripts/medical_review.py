@@ -297,7 +297,9 @@ def main() -> int:
                     "files_written": 0,
                 }
             elif args.appraisal:
-                bundle, _ = load_bundle(ROOT, path)
+                from research_project.medical_review.appraisal_sources import load_appraisal_bundle
+
+                bundle = load_appraisal_bundle(ROOT, path)
                 result = build_appraisal_plan(ROOT, bundle, module=args.module, check_id=args.check)
             else:
                 bundle, digest = load_bundle(ROOT, path)

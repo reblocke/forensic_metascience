@@ -3,10 +3,10 @@
 import copy
 
 import pytest
-from research_project.medical_review.appraisal_routing import build_appraisal_plan
 from support.appraisal_evidence_fixtures import appraisal_trial
 
 from research_project.medical_review.appraisal_evidence import build_appraisal_evidence
+from research_project.medical_review.appraisal_routing import build_appraisal_plan
 from research_project.medical_review.records import content_hash, read_json
 
 
@@ -237,3 +237,17 @@ def test_unreadable_pdf_and_source_cannot_self_authorize(workspace):
     b["appraisal_sources"]["documents"][0]["permissions"] = {"local_processing": False}
     with pytest.raises(ValueError, match="permission"):
         build_appraisal_evidence(repo, b, x, plan=build_appraisal_plan(repo, b))
+
+
+def test_plan_binds_authorized_additional_source_versions(workspace):
+    from research_project.medical_review.appraisal_sources import load_appraisal_bundle
+
+    repo, bp, _, _, _ = workspace
+    bp, _ = appraisal_trial(workspace)
+    bundle = load_appraisal_bundle(repo, bp)
+    plan = build_appraisal_plan(repo, bundle)
+    code = next(r for r in bundle["appraisal_sources"]["documents"] if r["role"] == "analysis_code")
+    assert any(code["source_version_id"] in row["source_version_ids"] for row in plan["checks"])
+    (repo / code["path"]).write_text("changed")
+    with pytest.raises(ValueError, match="hash"):
+        load_appraisal_bundle(repo, bp)

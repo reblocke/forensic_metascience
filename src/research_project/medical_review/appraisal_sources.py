@@ -15,10 +15,16 @@ from research_project.medical_review.bundle import (
     AVAILABILITY,
     ROLES,
     _date_range,
+    _study_scope,
     unreviewed_report_ids,
     validate_bundle,
 )
-from research_project.medical_review.records import MAX_JSON_BYTES, PRIVATE_SOURCES, private_path
+from research_project.medical_review.records import (
+    MAX_JSON_BYTES,
+    PRIVATE_SOURCES,
+    private_path,
+    read_json,
+)
 
 EXTRA_ROLES = {"analysis_code", "data_dictionary", "amendment", "analysis_figure", "analysis_table"}
 MAX_ANCHORS = 20000
@@ -85,10 +91,9 @@ def _check_lineage(documents):
             current = parents[current]
 
 
-def index_sources(repo: Path, bundle: dict):
-    """Recheck the old bundle and index a versioned local-only source manifest."""
-    from pypdf.errors import PdfReadError
-
+def _authorized_files(repo: Path, bundle: dict):
+    """Validate the manifest and budget before reading any supplied document bytes."""
+    scope = _study_scope(bundle)
     manifest = bundle.get(
         "appraisal_sources", {"schema_version": "appraisal_source_manifest_v1", "documents": []}
     )
@@ -107,10 +112,8 @@ def index_sources(repo: Path, bundle: dict):
     ) != len(documents):
         raise ValueError("Duplicate source version or source count exceeds intake budget.")
     allowed_reports = {r["report_id"] for r in bundle["reports"]}
-    scope = PRIVATE_SOURCES / bundle["study_id"]
     size = 0
     paths = {}
-    sources, evidence, coverage = [], [], []
     for d in documents:
         _date_range(d)
         if (
@@ -140,6 +143,40 @@ def index_sources(repo: Path, bundle: dict):
         raise ValueError("Appraisal source bytes exceed the offline intake budget.")
     validate_bundle(repo, bundle)
     _check_lineage(documents)
+    return documents, paths
+
+
+def _source_bytes(path, document):
+    with path.open("rb") as stream:
+        raw = stream.read(MAX_BYTES + 1)
+    if (
+        len(raw) > MAX_BYTES
+        or hashlib.sha256(raw).hexdigest() != document["sha256"]
+        or document["source_version_id"]
+        != source_version_id(document["source_id"], document["sha256"])
+    ):
+        raise ValueError("Appraisal source bytes differ from the declared hash or version.")
+    return raw
+
+
+def load_appraisal_bundle(repo: Path, bundle_path: Path):
+    """Validate manifest, scoped source grants and hashes for an output-free route plan."""
+    path = private_path(repo, bundle_path, PRIVATE_SOURCES)
+    bundle = read_json(path)
+    private_path(repo, path, _study_scope(bundle))
+    _, paths = _authorized_files(repo, bundle)
+    for document in bundle.get("appraisal_sources", {}).get("documents", []):
+        if document["availability"] == "supplied":
+            _source_bytes(paths[document["source_version_id"]], document)
+    return bundle
+
+
+def index_sources(repo: Path, bundle: dict):
+    """Return the named sources, bounded source units and explicit coverage gaps."""
+    from pypdf.errors import PdfReadError
+
+    documents, paths = _authorized_files(repo, bundle)
+    sources, evidence, coverage = [], [], []
     total_text = 0
     unresolved = unreviewed_report_ids(bundle)
     for d in documents:
@@ -158,14 +195,7 @@ def index_sources(repo: Path, bundle: dict):
             status["status"] = "unavailable"
             continue
         path = paths[version_id]
-        with path.open("rb") as stream:
-            raw = stream.read(MAX_BYTES + 1)
-        if (
-            len(raw) > MAX_BYTES
-            or hashlib.sha256(raw).hexdigest() != d["sha256"]
-            or version_id != source_version_id(d["source_id"], d["sha256"])
-        ):
-            raise ValueError("Appraisal source bytes differ from their declared hash or version.")
+        raw = _source_bytes(path, d)
         suffix = path.suffix.lower()
         parser = "appraisal_" + suffix.lstrip(".")
         parser_version = "1" if suffix != ".pdf" else "1/pypdf-" + version("pypdf")
