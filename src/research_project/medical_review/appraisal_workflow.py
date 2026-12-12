@@ -33,7 +33,11 @@ def _validate_observation(row, check, reports, anchors, entities):
     if not isinstance(ids, list) or (not ids and row["state"] != "unassessed"):
         raise ValueError("A substantive appraisal requires exact evidence.")
     for key in ids:
-        if key not in anchors or not reports.intersection(anchors[key]["report_ids"]):
+        if (
+            key not in anchors
+            or anchors[key].get("unreviewed_mapping")
+            or not reports.intersection(anchors[key]["report_ids"])
+        ):
             raise ValueError("Unknown or out-of-scope source for appraisal.")
     for field, items in entities.items():
         for key in row.get(field, []):
@@ -89,7 +93,7 @@ def assemble_appraisal(bundle, plan, ledger, modules):
             status = "assessed_units" if unit in assessed else "unassessed"
         scope_coverage.append({**check, "observation_coverage": status})
     gaps = [
-        f"{r['source_id']}: {r.get('reason') or r.get('availability') or r.get('status')}"
+        f"{r['source_id']}: {r.get('limitation') or r.get('reason') or r.get('status')}"
         for r in ledger["coverage"]
         if r.get("status") not in {"indexed", "available"}
     ]
@@ -111,6 +115,10 @@ def assemble_appraisal(bundle, plan, ledger, modules):
         "evidence": ledger["evidence"],
         "claims": ledger["claims"],
         "results": ledger["results"],
+        "specification": ledger.get("specification", []),
+        "source_coverage": ledger["coverage"],
+        "evidence_code_sha256": ledger.get("code_sha256"),
+        "extraction_sha256": ledger.get("extraction_sha256"),
         "issues": issues,
         "scope_coverage": scope_coverage,
         "coverage_gaps": sorted(set(gaps)),

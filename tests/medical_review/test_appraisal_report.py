@@ -8,7 +8,7 @@ from research_project.medical_review.appraisal_report import (
     render_appraisal,
     review_markdown,
 )
-from research_project.medical_review.records import identity
+from research_project.medical_review.records import content_hash, identity, read_json
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -67,8 +67,12 @@ def test_markdown_communicates_action_and_exact_sources_once_and_lists_gaps():
 
 def test_registered_review_rejects_tampering(tmp_path):
     repo, bundle, *_ = create_workspace(tmp_path, ROOT)
-    run = render_appraisal(repo, bundle, model())
-    assert load_review_snapshot(repo, run) == model()
+    review = model()
+    del review["review_id"]
+    review["bundle_sha256"] = content_hash(read_json(bundle))
+    review["review_id"] = identity("appraisal", review)
+    run = render_appraisal(repo, bundle, review)
+    assert load_review_snapshot(repo, run) == review
     path = run / "processed/appraisal/revision_ledger.json"
     path.write_text("{}")
     with pytest.raises(ValueError, match="hash mismatch"):

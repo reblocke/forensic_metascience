@@ -7,11 +7,18 @@ import subprocess
 from pathlib import Path
 from urllib.parse import quote
 
-from research_project.run_manifest import create_run, update_run
+from research_project.run_manifest import create_run, sha256_file, update_run
 
 from .appraisal_revision import validate_appraisal
 from .audit import recorded_artifact, validate_run_artifacts
-from .records import PRIVATE_RUNS, PRIVATE_SOURCES, private_path, read_json, write_json
+from .records import (
+    PRIVATE_RUNS,
+    PRIVATE_SOURCES,
+    content_hash,
+    private_path,
+    read_json,
+    write_json,
+)
 from .reporting import _escaped
 
 LEDGER = "processed/appraisal/revision_ledger.json"
@@ -76,6 +83,17 @@ def render_appraisal(repo, bundle_path, review, *, html=False, pdf=False):
     repo = repo.resolve()
     boundary = PRIVATE_SOURCES / review["study_id"]
     bundle_path = private_path(repo, bundle_path, boundary)
+
+    def verify_sources():
+        if content_hash(read_json(bundle_path)) != review["bundle_sha256"]:
+            raise ValueError("Appraisal bundle changed during review.")
+        for src in review["sources"]:
+            if src["availability"] == "supplied":
+                path = private_path(repo, Path(src["path"]), boundary)
+                if sha256_file(path) != src["sha256"]:
+                    raise ValueError("Appraisal source changed during review.")
+
+    verify_sources()
     root = private_path(repo, PRIVATE_RUNS, PRIVATE_RUNS)
     run, manifest = create_run(
         repo_root=repo,
@@ -126,6 +144,7 @@ def render_appraisal(repo, bundle_path, review, *, html=False, pdf=False):
                     if completed.returncode:
                         raise ValueError(f"Quarto {fmt} failed; inspect private log {log}.")
                     update_run(manifest, artifact=str(directory / f"review.{fmt}"))
+        verify_sources()
         update_run(manifest, status="completed")
     except Exception as exc:
         update_run(manifest, status="failed", error=str(exc))
