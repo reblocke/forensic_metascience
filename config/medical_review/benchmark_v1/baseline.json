@@ -1,0 +1,1485 @@
+{
+  "baseline_sha256": {
+    ".github/workflows/ci.yml": "27e468577046e5298727ad2fa40fbf9012d8125d288813911a307b709d0ca3fe",
+    ".gitignore": "3b6ee948af6cab086af65d170e346c4cedf6ea2b29fa79678e4f1b0a4bd263c2",
+    "R/README.md": "63465919e3f5425a0d6977cb7369c782a333d65dfca662991068f04e1cdf70a0",
+    "R/medical_evaluation.R": "95f7ac0dddfba7dc9e3622f6aaf75c4a95f2f393d25318e42e1ce0a0ac92e897",
+    "R/method_receipts.R": "99e97729c70f60c391211fe34de754a378200a788d65389b234c0e4a35445aae",
+    "R/summary_reconciliation.R": "ce07b932210d00dab3eece4ca45b295f8942eae194e420dadb72c053af8e336d",
+    "README.md": "67ceca132f3fc2518fa8a87e9e9cb84a46dbe63228bffc6fb6eb81da8b5f0060",
+    "config/inspect_sr/r_method_packages.lock.json": "e2db71a3814113cde53dfccebd72820c680a63178eb5efa914294205dd033347",
+    "config/medical_review/check_catalogue.json": "0d5aff6ca5b52a04d533bda4c4985aae190790f2e809730d2e3da838d81096c5",
+    "config/medical_review/evaluation_plan.example.json": "7588c65029d917c1359b3242d754136355466d76fe8c542f6182a24e8efafb4c",
+    "config/medical_review/guidance_registry.json": "41f2970f8d062dd433e759681b92d0a107502c9480b2e7ae0d64b718c63347b7",
+    "config/medical_review/statistical_appraisal_v1.md": "c096cc964f717ad9734597b1242e477722d37ef0f5d939ae010d1049e86e8d87",
+    "config/medical_review/ticket_provenance.json": "7c0dacf7e6718b593bd6f9227b7922e8d461703dd0b9f9a037c53dd12fe708c0",
+    "config/medical_review/upstream/LICENSE.md": "79706681ff9ea6599c6520d16143a44e5b79ed6b07e6426f04728fdba1030149",
+    "config/medical_review/upstream/claim_evidence_audit.txt": "90246bd6f009bd383b5e293f4f10ad6f5c5e8a456291a0e01d98b2f633f8053e",
+    "config/medical_review/upstream/provenance.json": "e31cb16a67539e07c5dadd8996a4f514fae44a7e923e1f19936f9bbc50a51007",
+    "config/medical_review/upstream/reviewer_output.schema.json": "9399e39d1be1b6584bd452086bcb6f2f80a90b34826b8467658c3c88c8742641",
+    "config/medical_review/upstream/source_consistency_audit.txt": "6040ccec15c1ed657c9bbc2d4ac0d8ed501e897cf0ded8a43b20a75902322e28",
+    "docs/MEDICAL_REVIEW.md": "2ca3ec4736f9e7bf35962cec7080e52d1e261feb2c3adefe158f639527d08e7d",
+    "docs/MEDICAL_REVIEW_CODEX_BACKEND.md": "4e4d664e2cbb51e8328721f5992a449fd4398898eba05dddb4599b08ca200329",
+    "docs/MEDICAL_REVIEW_EVALUATION.md": "b3fa9ecc29abb1571685553eeb4309e957681fbd422249c66f3f6b6719fa1c9d",
+    "notebooks/medical_manuscript_review.qmd": "f8593a060597f1a2a32b618b8916b2d261a96fe995764eee12a8a0f9b9ba3626",
+    "notebooks/medical_review_evaluation.qmd": "0429f56c8da6b4d5577e4d7a753cdf777cd003574a93a51f365b7e834700f128",
+    "prompts/medical_review/core.txt": "c8979f9594fa1f6b884f87518a26959430e8b62297fd7f01cdb86ecce55ef48e",
+    "prompts/medical_review/counterevidence.txt": "405f78d2b041d174353fa79479196504f5ba5a7dc3f1db6cd12b70f9eb97b0d3",
+    "prompts/medical_review/diagnosis.txt": "d59d7ad642075e93d0219582833245aee4b98568528d124aa7496b98f3671756",
+    "prompts/medical_review/editor.txt": "550faad470c396160c47a32d4956f5ad230094f6a4d91245647d043e8836c559",
+    "prompts/medical_review/harms.txt": "120b9c399e601e129b7812c5647a430c55d9d21859fa1d634c9c97d4c08a803b",
+    "prompts/medical_review/implementation.txt": "990cb3402af81bf6628913610fe493ddf8e3f60ab6a8b1168779c91c167b8632",
+    "prompts/medical_review/inference.txt": "e91b192b7b926f35027d7b034f2e5cb5c78a0486fc69083c402f4fabed58ec82",
+    "prompts/medical_review/noninferiority.txt": "e17682638132c514261252eb8621bfefecbf862912600f99072bc6e3980051cf",
+    "prompts/medical_review/observational.txt": "0bdefc973c7dd74b3ee6788b78ba2473863b817065bfe10ca86d25bd37b38d8c",
+    "prompts/medical_review/outcomes.txt": "0e53c42a1e41138c77125e0fae6f9308318cea717e09fd694467048e629a9172",
+    "prompts/medical_review/prediction.txt": "eb4b837b19fa45f2b41f2ad78080c59ed51eabb72581ee04ee5ac1721d17c285",
+    "prompts/medical_review/rwd.txt": "7073bb01a0dc5ddb9d01a6fbdf6082a44f916dace671b9ea034bf47652afc14a",
+    "prompts/medical_review/shared_evidence.txt": "b92ea024b2daeca53ea941cbbac1ef721e060f93fc6a592ca0842be3d3eeb071",
+    "prompts/medical_review/strong_single_reviewer.txt": "58fb865208ffa35f9bc7417f5ecde303aa87965be8bf4f98b66d9b3de78d28be",
+    "prompts/medical_review/trial.txt": "1d36c75ce13c2cce844272dadcc7e409802dcbc5eb628742f039b6efbbb94a01",
+    "scripts/analyze_medical_evaluation.R": "8b9f83ef18319e18a91eee6ac40864ff521b7a01a480ac888a0fe6eacd1e9361",
+    "scripts/medical_review.py": "3811d5cb6e05bbdd7766d09915a58d755bf9ecb18034fed14a8995b46f94ba28",
+    "scripts/run_numeric_forensics.R": "4b03aa74f05cd5f62387b00eed752d450b91fc22e8c7a801fc0f30c584c61be7",
+    "scripts/run_randomization_forensics.R": "36edf44fa871d22da86ee96680e5f1bfc15088f547297df6f8cefa75eadef60b",
+    "scripts/run_summary_reconciliation.R": "465d3d2b43c21f9656705f0229aadaf4ec2240ea51c5ebef387611604a57bb3c",
+    "src/research_project/__init__.py": "9693cef7b9ea0145eeb35c80b4cbf1ae52ebe9675adf8c2ed419e8756f7b8112",
+    "src/research_project/clinicaltrials_registry.py": "3c73203de4f3ffb72021043b08fa2e808badb63578ac8f22b71368e23621e26d",
+    "src/research_project/forensics_manifest.py": "7cf9ce7f349b136cf2ad3def81831db870af20bf36d5623e82bc43e501240e98",
+    "src/research_project/inspect_sr/__init__.py": "46a90e51f58b70b54b76de7a101221002e4b053f32dd508347ec6d70be46f72a",
+    "src/research_project/inspect_sr/adapters.py": "60308bac66a5009deddf997ac0ffcab232a281fe17dbd01b07cb1c85728fe1ea",
+    "src/research_project/inspect_sr/manual_evidence.py": "bca31c1f712169432dd0ee14255fda0aa66dc1741ceae0401f646022746e18f8",
+    "src/research_project/inspect_sr/records.py": "c5a35e28284a246e43dc2ffb3752c6e4c7e1de25d4388b20e3afcd964ab7c7be",
+    "src/research_project/inspect_sr/reporting.py": "4e9310792248cdddc9233a591ddf6a9b70cf67e7211814a2744042d61a7d7be6",
+    "src/research_project/inspect_sr/review.py": "2c0601986ddbe231c4940df40c0fa74d81ac3b4dafb45076c756271e40eba19f",
+    "src/research_project/inspect_sr/snapshot.py": "f9c3ca3d8b28e818f20b4e1c8632f908082029c8cae35742ea2102ff81f114cf",
+    "src/research_project/inspect_sr/synthesis_export.py": "6a7f9175ff3fbf82b0a34e3cd5cf3d7e8ee510c9754ae3ff4e011d110bcd0f23",
+    "src/research_project/inspect_sr/validation.py": "23c59ea0d39ac6905bb34c13a5e44098d251397cfa1361a6ebb428724d131cc7",
+    "src/research_project/medical_review/__init__.py": "342b3429c200cb2f74a340d3eaaacb5111cc792cd53c305cf4016b1ae9ac91da",
+    "src/research_project/medical_review/audit.py": "f91ded1d9c4d1700826b0a8d3c2b3c2d65dba5d609b750bb578ec2271ac2dd53",
+    "src/research_project/medical_review/bundle.py": "66531cd46d6d6fae65d88cbc54bfdd14c1bb83d7a2bc43000da37b684114a84c",
+    "src/research_project/medical_review/claim_interval.py": "98a81fc96454fc467e0fae0022fe8fecae85b617708605eb260f55bcbdced3c8",
+    "src/research_project/medical_review/claim_interval_records.py": "771f2acb32695e8f6692690c9dbe7eb598ce715bd8fd4b66f29b7d2a74aa340e",
+    "src/research_project/medical_review/codex_audit.py": "a3df9dec6f8bd103ed2ab77fce772c1b553ea389a56383beecbb55bb880c11ab",
+    "src/research_project/medical_review/codex_backend.py": "23e60294ea751924a74ffcf0971c491a4855a569a9df8517381845a978e7561f",
+    "src/research_project/medical_review/codex_citations.py": "bb3f127ed6a4151b6322bc0c533e99709522d438c3a5fc1812d99fdcd4160a75",
+    "src/research_project/medical_review/codex_generation.py": "2abb667d9f4f6eb95bbb6e3408ded3afedb140ad1777930ffdbb5ef51e2ed237",
+    "src/research_project/medical_review/codex_guardian.py": "d895e92dd74509e2225446aaca2b27f60a0cf5efc04afe7c409edb8c01fea3e9",
+    "src/research_project/medical_review/codex_packet.py": "f28d70877b686b2ac14916956f50fd276cd0a3c083df999d9ec71a6f4f64ecaa",
+    "src/research_project/medical_review/codex_process.py": "9ca46837ee3630160e19f4b01b91655424371bd5c0ee112a31fa65afc486c414",
+    "src/research_project/medical_review/codex_qualification.py": "7d2802f9fc41143a42b5daee8efa3255d9641935cc0b0248a9c61500f5c89ef7",
+    "src/research_project/medical_review/codex_recovery.py": "b8642cba766928f5656231c62d9b575f025d3088baaab89e8bd0694b9a9a1f14",
+    "src/research_project/medical_review/codex_runner.py": "a9e6512d8d4f893b8e96b03a2a17a3a855307d7d458bc3d5543e0802d71dc4d8",
+    "src/research_project/medical_review/codex_source_build.py": "92962002bc904b685ae80695480d3ebcd8aec10de36ed57616e31374b23af29c",
+    "src/research_project/medical_review/context.py": "862cd31fbff054f3ea479a2abec61de6dac11ee6ab8674f595152f9f6d9209f5",
+    "src/research_project/medical_review/evaluation.py": "3b14cdf3de1ef9cbc0d8487c3af64c71d8098e241afa213997b640138d20d1f8",
+    "src/research_project/medical_review/evaluation_analysis.py": "832bb2f94b92235661abc2487cbe16c9c3494ca0322b487ffd1e6ff86eb81eb6",
+    "src/research_project/medical_review/evaluation_assessment.py": "eb9ec6bf9ec9e96fd0bd0ee5b2e20eaa167cf20e9cf99b5cebb609f8a0ced03f",
+    "src/research_project/medical_review/evaluation_candidates.py": "548d3f62bc4be0f1cf117a0874021b6daea9c2d38a7318f128c89ff99e176c29",
+    "src/research_project/medical_review/evaluation_governance.py": "84b587014cf43f7c0266159589e10589197651292f75afc0ec905b19dd92263b",
+    "src/research_project/medical_review/evaluation_native_analysis.py": "19c864c0b7d80508c9d4dcc6f9213177c7abe3ce122b22fdbc508c5b2fd775c5",
+    "src/research_project/medical_review/evaluation_packets.py": "abdeca17201ba6a675ad28e489e30a03d04332cbb5627e4b37024012bdd49d54",
+    "src/research_project/medical_review/evaluation_reference.py": "226b31a2475ca4ea4e344e8e7a734a96f96768590cb6a9e20aaf70fe9c589409",
+    "src/research_project/medical_review/evaluation_reporting.py": "f937792479df2a01678b7eb9fd4eb98dea8f7ccff569687c2cbe48d7a4b2ec5e",
+    "src/research_project/medical_review/evaluation_synthesis.py": "d576644450f13cb1fede3e3eeddbc6a8c73fccd8e53aae5f8aadea5fee0c91cb",
+    "src/research_project/medical_review/importer.py": "7a93a2f7fb0fe0a1f88f58fe182c439c46a64f61a3925fc183b924a3f59f4307",
+    "src/research_project/medical_review/method_handoffs.py": "f88bb1e0968f90f65e8935ce18e59951d92bff93e8983f777a482a88dd223511",
+    "src/research_project/medical_review/numeric.py": "0155d6a56a5e7380097d703366107d3a4ebd175f66950ef4efc53db6b6f2e59c",
+    "src/research_project/medical_review/numeric_inputs.py": "874b61a32936a7dd5c3928d78ee024e5d971db8daa1ff2f834a239a8a4463c31",
+    "src/research_project/medical_review/preflight.py": "566b7e8c28ee960637de8597a19a6361b03c201e61b2eeb4cf1737203bcbbe31",
+    "src/research_project/medical_review/records.py": "4d005e5e4186586bcfa598ce593132bffcc978aef9ef0599a81f10c0b4f76988",
+    "src/research_project/medical_review/replay_worker.py": "bf3a070890ec0a40321acfb94e1c21d5b362bdb22702283ca8d0c56aeb9db15a",
+    "src/research_project/medical_review/reporting.py": "d5f04aabc928adb6c80bf2575a92de95ea4a4ca06c9cbd4df170d3d1fe402ba5",
+    "src/research_project/medical_review/routing.py": "2fbb7cdf9cc29afaf54a7436593436704da72aed0a0f1dd6f5ef64d4220f99e9",
+    "src/research_project/medical_review/runner.py": "5fa61db9b3a8caa6c7e3f6df2e91df7df37da7733a8ab4a618da99ead3d18a50",
+    "src/research_project/meta_forensics.py": "1cb5c28408df5ed6234eea0f401433aeac1c0e55f55a24f6eb2b127021869df2",
+    "src/research_project/method_setup.py": "c02f39aecabc2734d56190c559e2c494632cb523c49457dcf9768197620ec187",
+    "src/research_project/numeric_integrity.py": "e1dca473cbb890b96ea0580086fe487e4790bebc96148b490284ce04ddda5073",
+    "src/research_project/pipeline.py": "77f8bcdbeaab7a48bda50c740802615d890b452a454bbed978ab36f8ac91acbe",
+    "src/research_project/prediction_review.py": "0d30bb3bfa3b2a86d598afdd614452e18b1efdc91a0984ddf6bab9bd5d04fcf4",
+    "src/research_project/randomization.py": "c08bec3b6c5ddccfef538f327221264eca82519d310a4a3e048b5aad114f29db",
+    "src/research_project/registration_forensics.py": "352d41ef47b48d96e5ad0ff6cb73604f7bf29d9545aea96852ef1a47ae7ebeec",
+    "src/research_project/run_manifest.py": "32969c2c7db04dcbca36949ede9e79dd25a7da287964d14dd5aa583ce69a64d9",
+    "src/research_project/source_tables.py": "61dc675a13e07cb2545f2ae1a603484c0b9425d4f2977f0e8a984665ee6d32ec",
+    "src/research_project/summary_reconciliation.py": "e7d57c590230586cea252d7056e4d2224cad38b4ca96c8321915e128178e2163",
+    "src/research_project/transparency.py": "56c3dd8e660804b0ce0bb66e2443bdf5927a15a0e2fb02df16f0459a1511d048",
+    "src/research_project/visual_forensics.py": "8de4b2f7e67d0f8245ed7363f987636049340759fa9f42f823c081eb41f26972",
+    "uv.lock": "4c5af5d266e65f2cd86378732411d17b59ac6cbe9dd3fd29afff69be7b97561f"
+  },
+  "benchmark_sha256": {
+    "plan.json": "1df120a351ec059479377765bcf6e03c8849f6e5f6bd2506d199285176d49f79",
+    "protocol.md": "691432de87342cdeee20249476946d2d1e36fad75df1205ace9b13e51ba27643",
+    "references.json": "0c796c71186e94f7678c34a5c9b7beba55e3d062bbe82eec217018af071d937f",
+    "sources.json": "13cf63689e3bf2ed7a1ca863dac941b10373fbcc5355a9e8ea18e413af70d242"
+  },
+  "catalogue_version": "3",
+  "checks": [
+    {
+      "check_id": "core.source_consistency",
+      "conditional": false,
+      "guideline_specific": false,
+      "module": "core",
+      "profiles": [
+        "clinical_trial",
+        "observational_rwd",
+        "diagnostic_accuracy",
+        "prediction_model"
+      ],
+      "question": "Reconcile claims with tables, figures, notes and source versions. Check population, comparator, units, denominator, missing observations, horizon, model and error bars (SD, SE or interval). For continuous, skewed, paired or zero-heavy data, does the display reveal the distribution or pairing needed for the claim?",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "clinical_methods",
+      "safeguard": "Consult captions, keys and accessible supplements. A clear aggregate display can answer a question about an aggregate. Parser failures do not establish a manuscript defect. Verify labels, signs and cells against the source.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "core.claim_evidence",
+      "conditional": false,
+      "guideline_specific": false,
+      "module": "core",
+      "profiles": [
+        "clinical_trial",
+        "observational_rwd",
+        "diagnostic_accuracy",
+        "prediction_model"
+      ],
+      "question": "For each comparison, identify the descriptive, diagnostic, predictive, causal or decision aim and its estimand. Cite the claim and its analytical evidence, explain the consequence of a mismatch, and address the strongest supported alternative. For before-after improvement consider enrollment at an extreme, regression to the mean and the comparator.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "clinical_methods",
+      "safeguard": "A descriptive change or predictor association may be exactly the intended result. A protocol calls for the planned approach. Journal prestige, editorial policy, or missing materials cannot establish a manuscript defect.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "core.statistical_interpretation",
+      "conditional": false,
+      "guideline_specific": false,
+      "module": "core",
+      "profiles": [
+        "clinical_trial",
+        "observational_rwd",
+        "diagnostic_accuracy",
+        "prediction_model"
+      ],
+      "question": "Check whether definitions and statistical terms communicate the fitted comparison: multivariable versus multivariate models, rate versus risk, association versus independent causal effect, and an observed response versus individual treatment benefit. For a causal reading of secondary coefficients, identify each exposure's adjustment assumptions. Consider measurement or classification error and whether outcome definitions differ between participants. For a claim about clinical importance, compare the estimate and its interval with the justified clinical threshold on the same scale and time horizon.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "clinical_methods",
+      "safeguard": "Quantify direction or size of bias only when the measurements and error mechanism support it. Distinguish a wording correction from a change in scientific interpretation. If the source gives no basis for a clinical threshold, describe the range of compatible effects and leave clinical importance unresolved.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "core.clinical_meaning",
+      "conditional": false,
+      "guideline_specific": false,
+      "module": "core",
+      "profiles": [
+        "clinical_trial",
+        "observational_rwd",
+        "diagnostic_accuracy",
+        "prediction_model"
+      ],
+      "question": "Separate surrogate, patient-important and implementation claims.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "clinical_methods",
+      "safeguard": "Parser failures are not manuscript defects. Do not infer missing signs, cells, labels, denominators or formulas.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "core.reporting",
+      "conditional": false,
+      "guideline_specific": false,
+      "module": "core",
+      "profiles": [
+        "clinical_trial",
+        "observational_rwd",
+        "diagnostic_accuracy",
+        "prediction_model"
+      ],
+      "question": "Can the reader reproduce the material analysis from authorized methods, supplements or code? Identify relevant software and versions, options, variable definitions, responsible analysts or sponsor roles, data/code access, and which test generated each result. Check whether P-value precision and accessible methods are adequate for the claim.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "clinical_methods",
+      "safeguard": "A reference to an unavailable supplement identifies missing material. A protected-data access process can support checking. A novel method can be reproducible when defined. Report the exact information needed and why.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "trial.assignment",
+      "conditional": false,
+      "guideline_specific": false,
+      "module": "trial",
+      "profiles": [
+        "clinical_trial"
+      ],
+      "question": "Inspect assignment mechanism and concealment, including randomized and quasi-randomized designs.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "trial_design",
+      "safeguard": "MRN parity is not concealed random allocation. Balance-table differences do not prove randomization failure. Legitimate pairwise comparisons need not include every arm.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "trial.alignment",
+      "conditional": false,
+      "guideline_specific": false,
+      "module": "trial",
+      "profiles": [
+        "clinical_trial"
+      ],
+      "question": "Compare eligibility, assignment, time zero and follow-up.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "trial_design",
+      "safeguard": "MRN parity is not concealed random allocation. Balance-table differences do not prove randomization failure. Legitimate pairwise comparisons need not include every arm.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "trial.clustering",
+      "conditional": false,
+      "guideline_specific": false,
+      "module": "trial",
+      "profiles": [
+        "clinical_trial"
+      ],
+      "question": "Check allocation/analysis units and cluster design.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "trial_design",
+      "safeguard": "MRN parity is not concealed random allocation. Balance-table differences do not prove randomization failure. Legitimate pairwise comparisons need not include every arm.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "trial.analysis_population",
+      "conditional": false,
+      "guideline_specific": false,
+      "module": "trial",
+      "profiles": [
+        "clinical_trial"
+      ],
+      "question": "Separate ITT, per-protocol and as-treated contrasts and estimands.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "trial_design",
+      "safeguard": "MRN parity is not concealed random allocation. Balance-table differences do not prove randomization failure. Legitimate pairwise comparisons need not include every arm.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "trial.intercurrent_events",
+      "conditional": false,
+      "guideline_specific": false,
+      "module": "trial",
+      "profiles": [
+        "clinical_trial"
+      ],
+      "question": "Inspect crossover, adherence, contamination and missing outcomes.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "trial_design",
+      "safeguard": "MRN parity is not concealed random allocation. Balance-table differences do not prove randomization failure. Legitimate pairwise comparisons need not include every arm.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "trial.prespecification",
+      "conditional": false,
+      "guideline_specific": false,
+      "module": "trial",
+      "profiles": [
+        "clinical_trial"
+      ],
+      "question": "Compare the dated protocol, SAP, registry history, amendments and report for changes in participants, endpoints, follow-up, arms, predictors or cutpoints. Establish timing relative to outcome access and the scope of the confirmatory claim.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ],
+        [
+          "protocol",
+          "sap",
+          "registry_history"
+        ]
+      ],
+      "reviewer": "trial_design",
+      "safeguard": "A dated history in one document can establish the sequence relative to outcome access. A cover date, a claim of prespecification alone, or an unavailable plan leaves timing unresolved. A prospective amendment or exploratory analysis can explain a difference. A discrepancy alone cannot establish intent.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "observational.time_zero",
+      "conditional": false,
+      "guideline_specific": false,
+      "module": "observational",
+      "profiles": [
+        "observational_rwd"
+      ],
+      "question": "Align treatment strategies, eligibility, exposure assignment and follow-up; inspect immortal time and prevalent users.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "causal_observational",
+      "safeguard": "Do not demand causal identification for a descriptive aim. State the specific mechanism before asserting bias or its direction. Matching does not remove every source of confounding.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "observational.confounding",
+      "conditional": false,
+      "guideline_specific": false,
+      "module": "observational",
+      "profiles": [
+        "observational_rwd"
+      ],
+      "question": "For a causal contrast, justify adjustment by covariate timing and role, including indication, severity, frailty, access, adherence and trajectories. Check significance-driven selection, unmeasured confounders, mediators and colliders. For causal claims about secondary coefficients (the Table 2 fallacy), identify each exposure's own adjustment assumptions.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "causal_observational",
+      "safeguard": "A prognostic coefficient can describe conditional association. Different exposures may require different adjustment sets. A mediator may belong in a specifically identified direct-effect analysis. Specify the mechanism before assigning bias direction.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "observational.selection",
+      "conditional": false,
+      "guideline_specific": false,
+      "module": "observational",
+      "profiles": [
+        "observational_rwd"
+      ],
+      "question": "Inspect post-baseline conditioning and utilization-driven selection. Identify who entered the analysis or received testing and how conditioning on a shared consequence could alter the specific contrast.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "causal_observational",
+      "safeguard": "An eligibility restriction can define the target population. Explain the relevant causal paths before alleging selection bias.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "observational.positivity",
+      "conditional": false,
+      "guideline_specific": false,
+      "module": "observational",
+      "profiles": [
+        "observational_rwd"
+      ],
+      "question": "Check overlap, positivity and assumptions remaining after matching or weighting.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "causal_observational",
+      "safeguard": "Do not demand causal identification for a descriptive aim. State the specific mechanism before asserting bias or its direction. Matching does not remove every source of confounding.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "rwd.phenotype",
+      "conditional": false,
+      "guideline_specific": false,
+      "module": "rwd",
+      "profiles": [
+        "observational_rwd"
+      ],
+      "question": "Check temporal and population validity of codes, repeated codes, labs, medications and procedure definitions. Examine misclassification of the outcome, exposure or confounders and differential testing or capture.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "rwd_measurement",
+      "safeguard": "Absence of a code may reflect incomplete capture. Determine the error mechanism before inferring attenuation, exaggeration or reversal. Fit-for-purpose validation can support the definition.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "rwd.capture",
+      "conditional": false,
+      "guideline_specific": false,
+      "module": "rwd",
+      "profiles": [
+        "observational_rwd"
+      ],
+      "question": "Inspect temporal anchoring, linkage, out-of-network capture and observation completeness.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "rwd_measurement",
+      "safeguard": "Absence of a code is not absence of disease. Explain how requiring a test, lab, note or encounter changes cohort selection instead of issuing generic collider warnings.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "rwd.denominators",
+      "conditional": false,
+      "guideline_specific": false,
+      "module": "rwd",
+      "profiles": [
+        "observational_rwd"
+      ],
+      "question": "Distinguish participant/encounter units, utilization selection and denominator definitions.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "rwd_measurement",
+      "safeguard": "Absence of a code is not absence of disease. Explain how requiring a test, lab, note or encounter changes cohort selection instead of issuing generic collider warnings.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "diagnosis.reference_standard",
+      "conditional": false,
+      "guideline_specific": false,
+      "module": "diagnosis",
+      "profiles": [
+        "diagnostic_accuracy"
+      ],
+      "question": "Inspect reference-standard validity, incorporation/verification concerns and index/reference timing.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "diagnostic_accuracy",
+      "safeguard": "Case-control sampling fractions are not clinical prevalence. Joint likelihood ratios require an explicit dependence assumption. Bias direction needs supporting design evidence.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "diagnosis.sampling",
+      "conditional": false,
+      "guideline_specific": false,
+      "module": "diagnosis",
+      "profiles": [
+        "diagnostic_accuracy"
+      ],
+      "question": "Check sampling scheme, threshold selection and indeterminate results. Distinguish a fixed clinical operating point from a threshold tuned using outcomes in the accuracy sample.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "diagnostic_accuracy",
+      "safeguard": "Sensitivity and specificity can directly address a fixed-threshold diagnostic question. Case-control sampling fractions do not establish clinical prevalence.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "diagnosis.counts",
+      "conditional": false,
+      "guideline_specific": false,
+      "module": "diagnosis",
+      "profiles": [
+        "diagnostic_accuracy"
+      ],
+      "question": "Assess source-reconstructable 2x2 counts, sensitivity, specificity and likelihood ratios.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "diagnostic_accuracy",
+      "safeguard": "Case-control sampling fractions are not clinical prevalence. Joint likelihood ratios require an explicit dependence assumption. Bias direction needs supporting design evidence.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "diagnosis.intended_use",
+      "conditional": false,
+      "guideline_specific": false,
+      "module": "diagnosis",
+      "profiles": [
+        "diagnostic_accuracy"
+      ],
+      "question": "Evaluate intended-use applicability and prevalence assumptions.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "diagnostic_accuracy",
+      "safeguard": "Case-control sampling fractions are not clinical prevalence. Joint likelihood ratios require an explicit dependence assumption. Bias direction needs supporting design evidence.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "prediction.leakage",
+      "conditional": false,
+      "guideline_specific": false,
+      "module": "prediction",
+      "profiles": [
+        "prediction_model"
+      ],
+      "question": "Trace prediction time, horizon and predictor availability through patient, site or time splits. Within each validation repeat, check preprocessing, imputation, cutpoint and variable selection, tuning and model fitting for use of validation outcomes.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "prediction_ai",
+      "safeguard": "An externally fixed transformation can be applied to validation data. Check which observations informed each fitted step.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "prediction.performance",
+      "conditional": false,
+      "guideline_specific": false,
+      "module": "prediction",
+      "profiles": [
+        "prediction_model"
+      ],
+      "question": "Match validation measures and uncertainty to intended use. For absolute risk, inspect calibration over the supported range at the claimed horizon, including support at the extremes, censoring and competing events where relevant. Distinguish ranking (AUROC), probability error (Brier or log score), fixed-threshold performance and decision utility.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "prediction_ai",
+      "safeguard": "AUROC can answer a ranking question. Strictly increasing transformations preserve ranking and AUROC even when calibration changes. A strictly decreasing transformation reverses the score order. Calibration curves need adequate data at the extremes. Groups or a goodness-of-fit P value alone give limited evidence of calibration.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "prediction.validation",
+      "conditional": false,
+      "guideline_specific": false,
+      "module": "prediction",
+      "profiles": [
+        "prediction_model"
+      ],
+      "question": "Distinguish apparent, internally validated and external performance. Relate overfitting and precision to the candidate parameters and tuning choices, available outcome information, and the new population in which performance is claimed.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "prediction_ai",
+      "safeguard": "A counts-per-parameter heuristic cannot demonstrate validation. A development study can report internal validation with bounded claims. Evaluate external transport or deployment only when implicated.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "prediction.benefit",
+      "conditional": false,
+      "guideline_specific": false,
+      "module": "prediction",
+      "profiles": [
+        "prediction_model"
+      ],
+      "question": "Distinguish diagnostic, prognostic risk and treatment-benefit prediction.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "prediction_ai",
+      "safeguard": "A development study need not include a deployment trial. High AUROC alone does not establish clinical utility or treatment benefit.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "inference.sample_size",
+      "conditional": true,
+      "guideline_specific": false,
+      "module": "inference",
+      "profiles": [
+        "clinical_trial",
+        "observational_rwd",
+        "diagnostic_accuracy",
+        "prediction_model"
+      ],
+      "question": "Identify the planning target in interpretable units and why it mattered: an important difference, anticipated effect, precision or prediction target. Trace the design inputs (baseline risk or variability, allocation, dependence, attrition, alpha and power as applicable) to the reported sample size.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "statistical_interpretation",
+      "safeguard": "Pilot effects can inform scenarios and nuisance parameters. Generic standardized effects need clinical context. For a fixed cohort assess attainable precision and the claim, without requesting observed power.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "inference.procedure_estimand",
+      "conditional": true,
+      "guideline_specific": false,
+      "module": "inference",
+      "profiles": [
+        "clinical_trial",
+        "observational_rwd",
+        "diagnostic_accuracy",
+        "prediction_model"
+      ],
+      "question": "Identify the population quantity (mean, median, rank contrast, association or change) and the procedure behind the result. Check whether a normality pretest switched targets, whether a rank test supports the reported location shift or a correlation targets monotone versus linear association, how a sparse 2-by-2 table was sampled or conditioned on, and whether baseline adjustment and absolute or percent change answer the question, particularly near a zero baseline.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "statistical_interpretation",
+      "safeguard": "Distribution diagnostics can accompany a prespecified analysis. Mean spending can be relevant despite skew. A rank comparison needs additional distributional assumptions for a median-shift interpretation. Fisher's exact test can be valid. An unadjusted randomized change contrast may lose precision yet estimate the intended effect.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "inference.variable_representation",
+      "conditional": true,
+      "guideline_specific": false,
+      "module": "inference",
+      "profiles": [
+        "clinical_trial",
+        "observational_rwd",
+        "diagnostic_accuracy",
+        "prediction_model"
+      ],
+      "question": "For modeled continuous predictors, outcomes or confounders, identify cutpoints, who chose them, when, and how the choice affects the target, confounding and uncertainty. Check the assumed shape on the model scale, baseline dependence, change-only or ratio restrictions, proportional hazards, composite weighting, interactions and whether intervals allow for stepwise or univariable selection among candidate terms.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "statistical_interpretation",
+      "safeguard": "A prespecified eligibility or decision threshold defines a different question from an outcome-optimized cutpoint. Display bins can summarize a continuous fit. A justified linear approximation can suffice. Seek evidence that a restriction matters before proposing a more complex model.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "inference.dependence",
+      "conditional": true,
+      "guideline_specific": false,
+      "module": "inference",
+      "profiles": [
+        "clinical_trial",
+        "observational_rwd",
+        "diagnostic_accuracy",
+        "prediction_model"
+      ],
+      "question": "When observations can be related, trace the independent sampling or assignment unit through estimation and uncertainty: repeated patient visits, paired measurements, sites or matched sets. Identify the variance estimator, pairing or resampling unit and its implications for the claim.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "statistical_interpretation",
+      "safeguard": "Multiple records can be analyzed with patient-level resampling, a suitable covariance model, or one prespecified patient summary. Counts alone do not establish an independence error or its size. Use trial.clustering specifically for cluster allocation.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "inference.effects",
+      "conditional": false,
+      "guideline_specific": false,
+      "module": "inference",
+      "profiles": [
+        "clinical_trial",
+        "observational_rwd",
+        "diagnostic_accuracy",
+        "prediction_model"
+      ],
+      "question": "Trace each principal effect to its comparator, population, horizon, scale and interval. Check odds and hazards described as risk, absolute versus relative change, and the risks and uncertainty behind an NNT. For null or equivalence claims compare the interval with justified clinically important bounds.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "statistical_interpretation",
+      "safeguard": "Separately standardized risks can justify a risk contrast alongside an adjusted OR. Account for noncollapsibility when translating an adjusted OR. A crude baseline risk alone cannot supply a marginal risk ratio. A nonsignificant result may be informative when precise. Clinical equivalence needs justified margins and suitable inference. NNT summarizes net absolute benefit at a stated horizon.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "inference.claim_interval",
+      "conditional": true,
+      "guideline_specific": false,
+      "module": "inference",
+      "profiles": [
+        "clinical_trial",
+        "observational_rwd",
+        "diagnostic_accuracy",
+        "prediction_model"
+      ],
+      "question": "For each definitive quantitative claim, quote the claim and interval and identify the study, comparison, population, outcome, horizon, estimand, analysis, units and benefit direction. Interpret both endpoints. Does every value support the stated direction, magnitude, importance, equivalence or harm exclusion? Also look for a precise interval that rules out an important effect the authors dismiss as inconclusive. When the output format includes claim_intervals, supply a row for each assessed proposition, including supported and indeterminate cases. Use a null finding_id when there is no matching finding.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "statistical_interpretation",
+      "safeguard": "Use the reported confidence level, sidedness, method and justified bounds on the same scale. Cite the threshold, its rationale and when it was chosen. With no defensible clinical bound, describe the endpoints and leave importance unresolved. Separate estimates, possibilities and decisions from definitive claims. Check rounding, multiplicity and scope. One outcome cannot establish overall safety. Missing sources, an empty response and successful containment establish no study-wide clearance.",
+      "stage": "reported_results"
+    },
+    {
+      "check_id": "inference.subgroups",
+      "conditional": false,
+      "guideline_specific": false,
+      "module": "inference",
+      "profiles": [
+        "clinical_trial",
+        "observational_rwd",
+        "diagnostic_accuracy",
+        "prediction_model"
+      ],
+      "question": "Require interaction/scale evidence for subgroup differences; distinguish within- and between-study comparisons.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "statistical_interpretation",
+      "safeguard": "Different null crossings do not prove subgroup differences. Nonsignificance is not equivalence and may be informative when precise. Do not demand post-hoc power.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "inference.multiplicity",
+      "conditional": false,
+      "guideline_specific": false,
+      "module": "inference",
+      "profiles": [
+        "clinical_trial",
+        "observational_rwd",
+        "diagnostic_accuracy",
+        "prediction_model"
+      ],
+      "question": "Identify the family of confirmatory claims and actual success or stopping rule (any, all, fixed sequence or interim looks). Trace exploratory status and outcome-dependent selection of participants, endpoints, times, arms, predictors, cutpoints or analyses to dated evidence. Match familywise error control to a confirmatory decision, false discovery rate control to a discovery claim, and pointwise or simultaneous intervals to the intended coverage. Examine uncertainty after selection and distinguish risk from effect modeling.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "statistical_interpretation",
+      "safeguard": "Descriptive estimates or a rule requiring all co-primary endpoints can justify pointwise inference. Ordering tests alone does not establish gatekeeping. All displayed coefficients being significant prompts inspection of candidate models and omissions. The pattern alone cannot establish filtering.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "noninferiority.margin",
+      "conditional": true,
+      "guideline_specific": false,
+      "module": "noninferiority",
+      "profiles": [
+        "clinical_trial"
+      ],
+      "question": "Inspect the declared margin and rationale, efficacy loss, burdens and harms.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "trial_design",
+      "safeguard": "Do not invent a universal margin or equate declared noninferiority with clinical equivalence. Separate reporting gaps from demonstrated flaws.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "noninferiority.estimand",
+      "conditional": true,
+      "guideline_specific": false,
+      "module": "noninferiority",
+      "profiles": [
+        "clinical_trial"
+      ],
+      "question": "Inspect estimand, adherence/crossover, uncertainty and assay sensitivity.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "trial_design",
+      "safeguard": "Do not invent a universal margin or equate declared noninferiority with clinical equivalence. Separate reporting gaps from demonstrated flaws.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "outcomes.competing_events",
+      "conditional": false,
+      "guideline_specific": false,
+      "module": "outcomes",
+      "profiles": [
+        "clinical_trial",
+        "observational_rwd",
+        "diagnostic_accuracy",
+        "prediction_model"
+      ],
+      "question": "Match death/discharge/disenrollment handling and risk/hazard measures to the estimand.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "outcomes_missingness",
+      "safeguard": "Do not automatically impute after death, treat competing events as ordinary loss, or demand Fine-Gray for every question.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "outcomes.missingness",
+      "conditional": false,
+      "guideline_specific": false,
+      "module": "outcomes",
+      "profiles": [
+        "clinical_trial",
+        "observational_rwd",
+        "diagnostic_accuracy",
+        "prediction_model"
+      ],
+      "question": "Trace missing observations and denominators by variable, group, time and reason. Which assumptions justify complete-case analysis, missing indicators, last observation carried forward, or imputation? Consider the observation window, uncertainty and sensitivity to a plausible missingness mechanism.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "outcomes_missingness",
+      "safeguard": "Complete cases can address some targets under explicit assumptions. Missingness at prediction time may carry information. Multiple imputation depends on the model. Distinguish a protocol-defined outcome or death from an unobserved value. Unreported handling remains unknown.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "outcomes.recurrent_events",
+      "conditional": false,
+      "guideline_specific": false,
+      "module": "outcomes",
+      "profiles": [
+        "clinical_trial",
+        "observational_rwd",
+        "diagnostic_accuracy",
+        "prediction_model"
+      ],
+      "question": "Separate recurrent/first events and days-alive/free definitions.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "outcomes_missingness",
+      "safeguard": "Do not automatically impute after death, treat competing events as ordinary loss, or demand Fine-Gray for every question.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "harms.ascertainment",
+      "conditional": false,
+      "guideline_specific": false,
+      "module": "harms",
+      "profiles": [
+        "clinical_trial",
+        "observational_rwd",
+        "diagnostic_accuracy",
+        "prediction_model"
+      ],
+      "question": "Inspect instruments, populations, denominators, observation time and missing ascertainment.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "harms_clinical",
+      "safeguard": "Similar event counts do not establish safety with limited ascertainment or precision. Do not manufacture clinical-importance thresholds.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "harms.interpretation",
+      "conditional": false,
+      "guideline_specific": false,
+      "module": "harms",
+      "profiles": [
+        "clinical_trial",
+        "observational_rwd",
+        "diagnostic_accuracy",
+        "prediction_model"
+      ],
+      "question": "Separate reported events from treatment effects; relate benefits, burdens and absolute effects.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "harms_clinical",
+      "safeguard": "Similar event counts do not establish safety with limited ascertainment or precision. Do not manufacture clinical-importance thresholds.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "implementation.fidelity",
+      "conditional": true,
+      "guideline_specific": false,
+      "module": "implementation",
+      "profiles": [
+        "clinical_trial",
+        "observational_rwd",
+        "diagnostic_accuracy",
+        "prediction_model"
+      ],
+      "question": "Compare intended and delivered interventions, exposure, adaptations and implementation fidelity.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "implementation_economics",
+      "safeguard": "Retain economics for health-services aims. Spending prediction, utilization reduction, savings and cost effectiveness are distinct.",
+      "stage": "design_and_results"
+    },
+    {
+      "check_id": "implementation.economics",
+      "conditional": true,
+      "guideline_specific": false,
+      "module": "implementation",
+      "profiles": [
+        "clinical_trial",
+        "observational_rwd",
+        "diagnostic_accuracy",
+        "prediction_model"
+      ],
+      "question": "Inspect payer/system perspective, spending horizon, death/disenrollment, implementation cost and net cost.",
+      "required_source_role_groups": [
+        [
+          "manuscript"
+        ]
+      ],
+      "reviewer": "implementation_economics",
+      "safeguard": "Retain economics for health-services aims. Spending prediction, utilization reduction, savings and cost effectiveness are distinct.",
+      "stage": "design_and_results"
+    }
+  ],
+  "ci": {
+    "conclusion": "success",
+    "event": "push",
+    "head_sha": "ef0c8e1210d7569642a2395cfb72e7e6a3a3755a",
+    "jobs": [
+      {
+        "conclusion": "success",
+        "id": 150288172008,
+        "name": "python-fast"
+      },
+      {
+        "conclusion": "success",
+        "id": 150288172613,
+        "name": "native-r"
+      },
+      {
+        "conclusion": "success",
+        "id": 150288172624,
+        "name": "report-review"
+      }
+    ],
+    "run_id": 48871291398
+  },
+  "commit": "ef0c8e1210d7569642a2395cfb72e7e6a3a3755a",
+  "instructions": [
+    {
+      "case_id": "fm28-01",
+      "condition": "strong_single_reviewer",
+      "instruction_manifest_sha256": "6d19656de51672b2e17830cd96775dcb91651f358fbaea8db8db862940274c2b",
+      "source_version_ids": [
+        "sourcever_086eeb0cf9df31dca9a123d3b4a0a6bcd800fd72957911abffca4ff5b11195c6"
+      ],
+      "track": "common_input"
+    },
+    {
+      "case_id": "fm28-01",
+      "condition": "medical_adaptation",
+      "instruction_manifest_sha256": "8da369e7dd3f005f3cabacadcc4164195436ce667f777316d4a7e146b0e0b16f",
+      "source_version_ids": [
+        "sourcever_086eeb0cf9df31dca9a123d3b4a0a6bcd800fd72957911abffca4ff5b11195c6"
+      ],
+      "track": "common_input"
+    },
+    {
+      "case_id": "fm28-01",
+      "condition": "strong_single_reviewer",
+      "instruction_manifest_sha256": "7673001dc947865def1b900240b40dada491457a792960e2d4f8469232bdaec8",
+      "source_version_ids": [
+        "sourcever_086eeb0cf9df31dca9a123d3b4a0a6bcd800fd72957911abffca4ff5b11195c6",
+        "sourcever_a786447f31b8c1c0e0cdb34a2b9f635da87078fd3e97bd69416cb3575b3c31a0"
+      ],
+      "track": "full_bundle"
+    },
+    {
+      "case_id": "fm28-01",
+      "condition": "medical_adaptation",
+      "instruction_manifest_sha256": "9a802bffd34653d0616eea9ce240a093947ceb8354a8f4128f428141a6e9dba0",
+      "source_version_ids": [
+        "sourcever_086eeb0cf9df31dca9a123d3b4a0a6bcd800fd72957911abffca4ff5b11195c6",
+        "sourcever_a786447f31b8c1c0e0cdb34a2b9f635da87078fd3e97bd69416cb3575b3c31a0"
+      ],
+      "track": "full_bundle"
+    },
+    {
+      "case_id": "fm28-02",
+      "condition": "strong_single_reviewer",
+      "instruction_manifest_sha256": "f2ab0bbe296cc135cc1471ab87249e20f276366b2b07e458cc906b3bff347d67",
+      "source_version_ids": [
+        "sourcever_5baede563b323727bf6b17540d6567a35c831d3fc8af14e86d9e1ce3b42bc89e"
+      ],
+      "track": "common_input"
+    },
+    {
+      "case_id": "fm28-02",
+      "condition": "medical_adaptation",
+      "instruction_manifest_sha256": "daeb935012755cdc4eff9e030b67b3b6bbabde6ececb2741ccd865fa8ad41203",
+      "source_version_ids": [
+        "sourcever_5baede563b323727bf6b17540d6567a35c831d3fc8af14e86d9e1ce3b42bc89e"
+      ],
+      "track": "common_input"
+    },
+    {
+      "case_id": "fm28-02",
+      "condition": "strong_single_reviewer",
+      "instruction_manifest_sha256": "080e670c7b3a0da16644932d55adc9261b9c07885d66c3559ce07024afe36400",
+      "source_version_ids": [
+        "sourcever_5baede563b323727bf6b17540d6567a35c831d3fc8af14e86d9e1ce3b42bc89e",
+        "sourcever_a786447f31b8c1c0e0cdb34a2b9f635da87078fd3e97bd69416cb3575b3c31a0"
+      ],
+      "track": "full_bundle"
+    },
+    {
+      "case_id": "fm28-02",
+      "condition": "medical_adaptation",
+      "instruction_manifest_sha256": "771ea9e1ffabd3797774b31e9971c74524db1e828a95f8dc8b415a6374e3100d",
+      "source_version_ids": [
+        "sourcever_5baede563b323727bf6b17540d6567a35c831d3fc8af14e86d9e1ce3b42bc89e",
+        "sourcever_a786447f31b8c1c0e0cdb34a2b9f635da87078fd3e97bd69416cb3575b3c31a0"
+      ],
+      "track": "full_bundle"
+    },
+    {
+      "case_id": "fm28-03",
+      "condition": "strong_single_reviewer",
+      "instruction_manifest_sha256": "ad9bae21b9f43895a1fe48f34633ca3ede9dd30b94e8c76b368f9201732e3705",
+      "source_version_ids": [
+        "sourcever_729d2d43ceca06e37a7847b525e35fe84d0ed490ea5006bba1edc59a81b2b407"
+      ],
+      "track": "common_input"
+    },
+    {
+      "case_id": "fm28-03",
+      "condition": "medical_adaptation",
+      "instruction_manifest_sha256": "b54ddec8ac9d9ca5068cc06b87f060498d008c25fc8a99faf94c827a86aa4264",
+      "source_version_ids": [
+        "sourcever_729d2d43ceca06e37a7847b525e35fe84d0ed490ea5006bba1edc59a81b2b407"
+      ],
+      "track": "common_input"
+    },
+    {
+      "case_id": "fm28-03",
+      "condition": "strong_single_reviewer",
+      "instruction_manifest_sha256": "198fe9a23ba570fa615db4e5308c3b280d553f26118dbb6d7c29a931c5cc9d02",
+      "source_version_ids": [
+        "sourcever_729d2d43ceca06e37a7847b525e35fe84d0ed490ea5006bba1edc59a81b2b407",
+        "sourcever_f73fb983537591f9764cd0ba09e6cbea55ce188603422068e385f5dce9716607"
+      ],
+      "track": "full_bundle"
+    },
+    {
+      "case_id": "fm28-03",
+      "condition": "medical_adaptation",
+      "instruction_manifest_sha256": "4d97316efbbb74c3e9b1bc2fa140e12c292169d07066d32d7aeeb5e087d81249",
+      "source_version_ids": [
+        "sourcever_729d2d43ceca06e37a7847b525e35fe84d0ed490ea5006bba1edc59a81b2b407",
+        "sourcever_f73fb983537591f9764cd0ba09e6cbea55ce188603422068e385f5dce9716607"
+      ],
+      "track": "full_bundle"
+    },
+    {
+      "case_id": "fm28-04",
+      "condition": "strong_single_reviewer",
+      "instruction_manifest_sha256": "6fd730b0cac8d64cdc79ad97533640a6f55c768e4cdecafd61939fe4f6576569",
+      "source_version_ids": [
+        "sourcever_5e72e4026bffdb3d4bd71650c2054c7329abb7d609435511c5dbf69d28e91b21"
+      ],
+      "track": "common_input"
+    },
+    {
+      "case_id": "fm28-04",
+      "condition": "medical_adaptation",
+      "instruction_manifest_sha256": "cc01322da8dd8a4309054004e8db0e99d627d95dad9a3de90b68cef87f66c1a6",
+      "source_version_ids": [
+        "sourcever_5e72e4026bffdb3d4bd71650c2054c7329abb7d609435511c5dbf69d28e91b21"
+      ],
+      "track": "common_input"
+    },
+    {
+      "case_id": "fm28-04",
+      "condition": "strong_single_reviewer",
+      "instruction_manifest_sha256": "f1a0fce5dae3d09a313516c372483ff81b3d001378f31f830a16aee5d571f927",
+      "source_version_ids": [
+        "sourcever_5e72e4026bffdb3d4bd71650c2054c7329abb7d609435511c5dbf69d28e91b21",
+        "sourcever_f73fb983537591f9764cd0ba09e6cbea55ce188603422068e385f5dce9716607"
+      ],
+      "track": "full_bundle"
+    },
+    {
+      "case_id": "fm28-04",
+      "condition": "medical_adaptation",
+      "instruction_manifest_sha256": "3bcdd9ce1856b70e92b867de0ce02f44d79087f8bd8fb028d7724d63b6afa2ed",
+      "source_version_ids": [
+        "sourcever_5e72e4026bffdb3d4bd71650c2054c7329abb7d609435511c5dbf69d28e91b21",
+        "sourcever_f73fb983537591f9764cd0ba09e6cbea55ce188603422068e385f5dce9716607"
+      ],
+      "track": "full_bundle"
+    },
+    {
+      "case_id": "fm28-05",
+      "condition": "strong_single_reviewer",
+      "instruction_manifest_sha256": "194e515a5cb9439739c8d04d77e1bcadd5ce94cc19fb1386f74cd280b463e5e2",
+      "source_version_ids": [
+        "sourcever_e5432bb46cc2a99f7aaee20b0ac3f662f80b448983ea9a3ca07f93ae426b8888"
+      ],
+      "track": "common_input"
+    },
+    {
+      "case_id": "fm28-05",
+      "condition": "medical_adaptation",
+      "instruction_manifest_sha256": "dff276203ae23ea9993db518843d570ad72da1648383db1453a7fef31ac685ab",
+      "source_version_ids": [
+        "sourcever_e5432bb46cc2a99f7aaee20b0ac3f662f80b448983ea9a3ca07f93ae426b8888"
+      ],
+      "track": "common_input"
+    },
+    {
+      "case_id": "fm28-05",
+      "condition": "strong_single_reviewer",
+      "instruction_manifest_sha256": "27ca1d53308c26ab754cd7ec8da73d14069f3748c1dfdecf1a126f5aa7036b5a",
+      "source_version_ids": [
+        "sourcever_7d4f8305a760fde0f35c9451b454aae44a41ba5da1ce7a89d984b6721e334223",
+        "sourcever_e5432bb46cc2a99f7aaee20b0ac3f662f80b448983ea9a3ca07f93ae426b8888"
+      ],
+      "track": "full_bundle"
+    },
+    {
+      "case_id": "fm28-05",
+      "condition": "medical_adaptation",
+      "instruction_manifest_sha256": "0f1b63df7d7dc585f97c0ea68ebba5a2fbb26e4226dad40bdec35e009f4e156e",
+      "source_version_ids": [
+        "sourcever_7d4f8305a760fde0f35c9451b454aae44a41ba5da1ce7a89d984b6721e334223",
+        "sourcever_e5432bb46cc2a99f7aaee20b0ac3f662f80b448983ea9a3ca07f93ae426b8888"
+      ],
+      "track": "full_bundle"
+    },
+    {
+      "case_id": "fm28-06",
+      "condition": "strong_single_reviewer",
+      "instruction_manifest_sha256": "650468c575a5dc9ad5724c1e544c4149c5a48fabc23a1cee0cbefe675b4a8354",
+      "source_version_ids": [
+        "sourcever_29b923f1ad2cf3100fb0f7da9c61b46e9c36a735e7b186bfef508c69b7c3b61a"
+      ],
+      "track": "common_input"
+    },
+    {
+      "case_id": "fm28-06",
+      "condition": "medical_adaptation",
+      "instruction_manifest_sha256": "9a417f7a9908e9fd32d24168f2985372dc8fb26489d8e57526a389381312e5da",
+      "source_version_ids": [
+        "sourcever_29b923f1ad2cf3100fb0f7da9c61b46e9c36a735e7b186bfef508c69b7c3b61a"
+      ],
+      "track": "common_input"
+    },
+    {
+      "case_id": "fm28-06",
+      "condition": "strong_single_reviewer",
+      "instruction_manifest_sha256": "bca557cb004ad28e2691efdd59957b79711b639a8f56521a2c472e106f02d143",
+      "source_version_ids": [
+        "sourcever_29b923f1ad2cf3100fb0f7da9c61b46e9c36a735e7b186bfef508c69b7c3b61a",
+        "sourcever_7d4f8305a760fde0f35c9451b454aae44a41ba5da1ce7a89d984b6721e334223"
+      ],
+      "track": "full_bundle"
+    },
+    {
+      "case_id": "fm28-06",
+      "condition": "medical_adaptation",
+      "instruction_manifest_sha256": "76a06e3d79a5132ab84136e9a7f7fd9c3b400b20c5e5bdfdfa9b1ecd0ebf0235",
+      "source_version_ids": [
+        "sourcever_29b923f1ad2cf3100fb0f7da9c61b46e9c36a735e7b186bfef508c69b7c3b61a",
+        "sourcever_7d4f8305a760fde0f35c9451b454aae44a41ba5da1ce7a89d984b6721e334223"
+      ],
+      "track": "full_bundle"
+    },
+    {
+      "case_id": "fm28-07",
+      "condition": "strong_single_reviewer",
+      "instruction_manifest_sha256": "e24bac63c8ecb1ce585b51235166b2468f77090b4fd71339efd5c771bf841382",
+      "source_version_ids": [
+        "sourcever_644d4bc08be2d210fb12eba075512bb04f26df4581b0bcc4cab85e72c969571d"
+      ],
+      "track": "common_input"
+    },
+    {
+      "case_id": "fm28-07",
+      "condition": "medical_adaptation",
+      "instruction_manifest_sha256": "fdbe01e9b07e838280ce94c4b4b5c255a1c7540e24dc881563c27e8e662d93d2",
+      "source_version_ids": [
+        "sourcever_644d4bc08be2d210fb12eba075512bb04f26df4581b0bcc4cab85e72c969571d"
+      ],
+      "track": "common_input"
+    },
+    {
+      "case_id": "fm28-07",
+      "condition": "strong_single_reviewer",
+      "instruction_manifest_sha256": "0c877d31947b75c9ba74b5ac2739ff77ea688cd3da3576e4be0312b24557d99b",
+      "source_version_ids": [
+        "sourcever_644d4bc08be2d210fb12eba075512bb04f26df4581b0bcc4cab85e72c969571d",
+        "sourcever_e7f7764f16be94382be40bdc6a0bd0f3f58afbf03065241ebf74fdb30f91c11e"
+      ],
+      "track": "full_bundle"
+    },
+    {
+      "case_id": "fm28-07",
+      "condition": "medical_adaptation",
+      "instruction_manifest_sha256": "91df10238e3c33e4d84da2fef744ba81442a223aa5712e12530ffb514c452300",
+      "source_version_ids": [
+        "sourcever_644d4bc08be2d210fb12eba075512bb04f26df4581b0bcc4cab85e72c969571d",
+        "sourcever_e7f7764f16be94382be40bdc6a0bd0f3f58afbf03065241ebf74fdb30f91c11e"
+      ],
+      "track": "full_bundle"
+    },
+    {
+      "case_id": "fm28-08",
+      "condition": "strong_single_reviewer",
+      "instruction_manifest_sha256": "758bd2fbba5940612c58a8404cfbc99bcee8171fee122ca15a9f0bec3161743b",
+      "source_version_ids": [
+        "sourcever_2693d3a58f6fde7b773918031c352af5b398ea7058e3b8e5346e8bfe9bb2ab62"
+      ],
+      "track": "common_input"
+    },
+    {
+      "case_id": "fm28-08",
+      "condition": "medical_adaptation",
+      "instruction_manifest_sha256": "3ff22f02a02376d7e792d3effb72480602b8d96c955734fb97a9541c0c8004ca",
+      "source_version_ids": [
+        "sourcever_2693d3a58f6fde7b773918031c352af5b398ea7058e3b8e5346e8bfe9bb2ab62"
+      ],
+      "track": "common_input"
+    },
+    {
+      "case_id": "fm28-08",
+      "condition": "strong_single_reviewer",
+      "instruction_manifest_sha256": "980f240592a72a9ff095d20aa7461e7895d6fe5255b9512fd8f8bef99a5f4046",
+      "source_version_ids": [
+        "sourcever_2693d3a58f6fde7b773918031c352af5b398ea7058e3b8e5346e8bfe9bb2ab62",
+        "sourcever_e7f7764f16be94382be40bdc6a0bd0f3f58afbf03065241ebf74fdb30f91c11e"
+      ],
+      "track": "full_bundle"
+    },
+    {
+      "case_id": "fm28-08",
+      "condition": "medical_adaptation",
+      "instruction_manifest_sha256": "47e7ff5cc8834c882bd950e1ebbf09560fc43065276ec070d6775bcee35a2c7d",
+      "source_version_ids": [
+        "sourcever_2693d3a58f6fde7b773918031c352af5b398ea7058e3b8e5346e8bfe9bb2ab62",
+        "sourcever_e7f7764f16be94382be40bdc6a0bd0f3f58afbf03065241ebf74fdb30f91c11e"
+      ],
+      "track": "full_bundle"
+    },
+    {
+      "case_id": "fm28-09",
+      "condition": "strong_single_reviewer",
+      "instruction_manifest_sha256": "70d2ccf34734960d1bf8a0e7cb7a2790a59d6c5fa241bde1ef486df4daea519a",
+      "source_version_ids": [
+        "sourcever_4d4d186665c7a9365e9e34ff0f73f9b8ce0848acaf446c259dc605cca7670274"
+      ],
+      "track": "common_input"
+    },
+    {
+      "case_id": "fm28-09",
+      "condition": "medical_adaptation",
+      "instruction_manifest_sha256": "891cdb487ab02d5fd647c523ebeda508a9aed6e11bde10bae6d7d24eb7a6e21b",
+      "source_version_ids": [
+        "sourcever_4d4d186665c7a9365e9e34ff0f73f9b8ce0848acaf446c259dc605cca7670274"
+      ],
+      "track": "common_input"
+    },
+    {
+      "case_id": "fm28-09",
+      "condition": "strong_single_reviewer",
+      "instruction_manifest_sha256": "aae1c2496f7ddf52d6c85252f23be885c3cabb2f2823c0a22e47c40466f7b959",
+      "source_version_ids": [
+        "sourcever_4d4d186665c7a9365e9e34ff0f73f9b8ce0848acaf446c259dc605cca7670274",
+        "sourcever_8a50da6f268f44edb3d5fdaf68cdcbb350b73b41b6e0227cc9c7f49a131f9b11"
+      ],
+      "track": "full_bundle"
+    },
+    {
+      "case_id": "fm28-09",
+      "condition": "medical_adaptation",
+      "instruction_manifest_sha256": "295ce279e0a8e82fc4c5ce5f3a6e6becb32c0494f0d35673091155a47f399566",
+      "source_version_ids": [
+        "sourcever_4d4d186665c7a9365e9e34ff0f73f9b8ce0848acaf446c259dc605cca7670274",
+        "sourcever_8a50da6f268f44edb3d5fdaf68cdcbb350b73b41b6e0227cc9c7f49a131f9b11"
+      ],
+      "track": "full_bundle"
+    },
+    {
+      "case_id": "fm28-10",
+      "condition": "strong_single_reviewer",
+      "instruction_manifest_sha256": "4bfeb5a723ba66054af3ac3e3dcccac953d21f5e89b26fb08364fbb0719be357",
+      "source_version_ids": [
+        "sourcever_41a889fda7397fab9622a86d328afbd010f6e8cd04af54f6f0f37b18f7933baa"
+      ],
+      "track": "common_input"
+    },
+    {
+      "case_id": "fm28-10",
+      "condition": "medical_adaptation",
+      "instruction_manifest_sha256": "432bd3e7dae0754d7df9229af4099d822552432366f25c6e3f8ab861e0f67ab2",
+      "source_version_ids": [
+        "sourcever_41a889fda7397fab9622a86d328afbd010f6e8cd04af54f6f0f37b18f7933baa"
+      ],
+      "track": "common_input"
+    },
+    {
+      "case_id": "fm28-10",
+      "condition": "strong_single_reviewer",
+      "instruction_manifest_sha256": "4bfeb5a723ba66054af3ac3e3dcccac953d21f5e89b26fb08364fbb0719be357",
+      "source_version_ids": [
+        "sourcever_41a889fda7397fab9622a86d328afbd010f6e8cd04af54f6f0f37b18f7933baa"
+      ],
+      "track": "full_bundle"
+    },
+    {
+      "case_id": "fm28-10",
+      "condition": "medical_adaptation",
+      "instruction_manifest_sha256": "432bd3e7dae0754d7df9229af4099d822552432366f25c6e3f8ab861e0f67ab2",
+      "source_version_ids": [
+        "sourcever_41a889fda7397fab9622a86d328afbd010f6e8cd04af54f6f0f37b18f7933baa"
+      ],
+      "track": "full_bundle"
+    }
+  ],
+  "medical_qualification": "pending",
+  "methods": [
+    {
+      "name": "scrutiny",
+      "revision": "2a8eeac3ca9f893b946e45409317afaf42a805e3",
+      "sha256": "50dec5a8edf73244450a7229dab1b148f8934dc3b8c6f9d07956246ad073ffae",
+      "source_url": "https://codeload.github.com/lhdjung/scrutiny/tar.gz/2a8eeac3ca9f893b946e45409317afaf42a805e3",
+      "version": "0.6.2"
+    },
+    {
+      "fallback_source_urls": [
+        "https://cloud.r-project.org/src/contrib/Archive/statcheck/statcheck_1.5.0.tar.gz",
+        "https://cran.r-project.org/src/contrib/Archive/statcheck/statcheck_1.5.0.tar.gz"
+      ],
+      "name": "statcheck",
+      "revision": "CRAN source archive",
+      "sha256": "a7d9f97adfd2409e0facd9bc569ddd3851200e2275b1d089086816179101593f",
+      "source_url": "https://cran.rstudio.com/src/contrib/Archive/statcheck/statcheck_1.5.0.tar.gz",
+      "version": "1.5.0"
+    },
+    {
+      "fallback_source_urls": [
+        "https://cloud.r-project.org/src/contrib/simdistr_1.0.1.tar.gz",
+        "https://cran.r-project.org/src/contrib/simdistr_1.0.1.tar.gz"
+      ],
+      "name": "simdistr",
+      "revision": "CRAN source archive",
+      "sha256": "2868bbb369dc07070f22dec1847b36efd8086da0e2e0804f894798fc0591da99",
+      "source_url": "https://cran.rstudio.com/src/contrib/simdistr_1.0.1.tar.gz",
+      "version": "1.0.1"
+    }
+  ],
+  "operational_qualification": "separate_exact_runtime_receipt_required",
+  "plan_id": "medicalevaluationplan_46c68e8f24d2591d19704dd4b1860ada7fdf9dfcfa43154eb13afda1f1f05939",
+  "recognized_routes": [
+    "clinical_trial",
+    "observational_rwd",
+    "diagnostic_accuracy",
+    "prediction_model",
+    "systematic_review_meta_analysis",
+    "protocol",
+    "methods",
+    "other"
+  ],
+  "runtime": {
+    "adopted_runtime": {
+      "classification": "locally_patched_build",
+      "executable_sha256": "c0d71948258e737855dd365f2dca4d9d2fb8a8dc34465b382405deff76f75798",
+      "native_patch_sha256": "e9da9f65663a633f7ae0652bf2055eeace9850af1bf3d66698578d8c4850256d",
+      "runtime_id": "codex-cli-0.161.0-medical-no-tools-v2",
+      "source_commit": "979011409de0a60b52f179721948e65531d26144",
+      "target": "aarch64-apple-darwin"
+    },
+    "allow_web_search": false,
+    "authentication": "chatgpt",
+    "backend": "codex_cli",
+    "cli_version": "codex-cli 0.161.0",
+    "configuration_sha256": "210357bfc14da632fc8339fb3544bf555cd084bafd5af1849601ad780b542623",
+    "context_controls": {
+      "agents.enabled": "false",
+      "analytics.enabled": "false",
+      "include_apps_instructions": "false",
+      "include_collaboration_mode_instructions": "false",
+      "include_permissions_instructions": "false",
+      "skills.bundled.enabled": "false",
+      "skills.include_instructions": "false",
+      "tools.update_plan.enabled": "false"
+    },
+    "disabled_features": [
+      "apps",
+      "browser_use",
+      "browser_use_external",
+      "browser_use_full_cdp_access",
+      "code_mode",
+      "code_mode_host",
+      "code_mode_only",
+      "code_mode_prewarm",
+      "computer_use",
+      "daemon_auto_start",
+      "goals",
+      "hooks",
+      "image_generation",
+      "in_app_browser",
+      "memories",
+      "multi_agent",
+      "multi_agent_v2",
+      "plugins",
+      "remote_plugin",
+      "shell_tool",
+      "unified_exec",
+      "shell_snapshot",
+      "sleep_tool",
+      "skill_search",
+      "skill_mcp_dependency_install",
+      "send_message_to_user_async",
+      "unbounded_connection_retries",
+      "view_image",
+      "workspace_dependencies",
+      "enable_request_compression",
+      "system_proxy_fallback",
+      "respect_system_proxy"
+    ],
+    "instructions_sha256": "049fb42eae2ecd09cfff29f19c0bdc76388c62c56b4dcab0660762a17ea765ad",
+    "max_duration_seconds": 1800,
+    "max_event_bytes": 8388608,
+    "max_final_bytes": 2097152,
+    "max_prompt_bytes": 524288,
+    "max_runtime_context_bytes": 65536,
+    "max_sessions": 1,
+    "max_source_bytes": 67108864,
+    "max_stderr_bytes": 1048576,
+    "model": "gpt-6-astra",
+    "provider": "openai",
+    "reasoning": "max",
+    "request_max_retries": 0,
+    "schema_version": "medical_codex_policy_v3",
+    "stream_max_retries": 0,
+    "tools": []
+  },
+  "schema_version": "appraisal_baseline_inventory_v1",
+  "tracks": [
+    "common_input",
+    "full_bundle"
+  ]
+}

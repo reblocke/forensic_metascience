@@ -48,6 +48,53 @@ runs by design. Until sufficient evidence and an approved decision exist, the
 feature remains opt-in and medically unqualified. Synthetic acceptance fixtures
 provide engineering evidence only. No live evaluation is started by this file.
 
+## Appraisal refactor baseline (FM-APP-01)
+
+PR #26 is the comparison release for the unified manuscript review. The [frozen
+inventory](../config/medical_review/benchmark_v1/baseline.json) records its Git
+commit, per-file SHA-256 hashes, 43 checks across 11 domains, source roles,
+safeguards and routes. Twenty-eight checks route to clinical trials before
+conditional applicability. It also records the synthetic plan identity and the
+digests of the **assembled** A/B instructions for each case and track. Each
+digest binds relative instruction paths to hashes of their exact bytes,
+including the routed questions, output schema and condition-specific prompts.
+
+| Baseline capability | Evidence and limit |
+|---|---|
+| Reading and routing | PR #26 offers four supported medical profiles and recognizes eight routes. Exact source versions, scope, missing inputs and evidence anchors travel with each bundle. The five registered reporting-guidance families have no verified item text at this revision. |
+| Statistical appraisal | The catalogue, Harrell crosswalk, whole-interval rules and source hashes identify the scientific questions. The inventory pins scrutiny 0.6.2, statcheck 1.5.0 and simdistr 1.0.1 to their source hashes. Method eligibility and an actual execution receipt remain necessary for a numerical conclusion. |
+| Review records and reports | Reviewed output must satisfy its pinned schema. Source links, proposals, coverage, decisions, replays and report templates have separate identities. Markdown and optional Quarto output preserve the underlying evidence. |
+| Runtime and CI | The baseline README says ten minutes. The executable policy and backend guide specify 1,800 seconds, one session, zero retries, a 64 MiB source cap and 512 KiB complete-input budget including a 64 KiB context reserve. Offline evaluation allows 64 MiB per copied packet and 512 MiB total by default. Its workspace limits cannot authorize a live prompt. The three jobs passed on the baseline commit. Current runtime eligibility and medical performance require separate evidence. [Baseline CI run](https://github.com/reblocke/forensic_metascience/actions/runs/48871291398). |
+
+The [frozen protocol](../config/medical_review/benchmark_v1/protocol.md) defines the
+comparison arms, pilot eligibility, blinded scoring, uncertainty and adoption
+criteria. Ten synthetic case versions form six development study families. The
+four matched pairs cover denominator fidelity, a changed primary endpoint,
+cluster-level inference and an imprecise null effect. Two further controls cover
+a prespecified unadjusted estimator and a precise null effect. The source files
+contain no case dispositions. Keep the separate reference answers outside every
+candidate workspace. These fixtures exercise provenance and evaluation logic.
+
+With the baseline commit available in the Git object store, reproduce the
+inventory, stage the synthetic files in ignored storage and validate the plan:
+
+```sh
+uv run --offline --locked python scripts/appraisal_benchmark.py inventory |
+  cmp - config/medical_review/benchmark_v1/baseline.json
+uv run --offline --locked python scripts/appraisal_benchmark.py stage
+uv run --offline --locked python scripts/medical_review.py evaluation-plan \
+  --input data/private/medical_reviews/fm28-benchmark-v1/evaluation/plan.json
+```
+
+In a shallow clone, prepare the object once with
+`git fetch --no-tags --depth=1 origin ef0c8e1210d7569642a2395cfb72e7e6a3a3755a`.
+The inventory replays the pinned sources in a temporary Git directory, even when
+the current branch advances. Staging reuses identical files and refuses different
+bytes. The input, scoring protocol, synthetic sources and independent answers each
+have a frozen hash. Add `--freeze` to the final command to write an immutable
+private plan run. Any live corpus, human reference ledger, source transmission,
+spending and medical adoption require the permissions specified in the protocol.
+
 ## Comparing statistical appraisal versions
 
 The version comparison measures the effect of the whole medical-review release

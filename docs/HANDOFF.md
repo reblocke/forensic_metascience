@@ -1,5 +1,15 @@
 # Handoff (for multi-session work)
 
+## 2026-12-11 — Appraisal baseline and development benchmark (#28)
+
+The offline inventory reproduces the assembled instructions for both frozen
+arms. The synthetic plan validated with ten cases, six study families, both
+source tracks and all three legacy condition IDs. The GitHub CI metadata in
+the inventory describes PR #26's merged commit. Obtain separate delivered-head
+receipts for later changes. Reproduction commands and the scientific approval
+gates appear in the [evaluation guide](MEDICAL_REVIEW_EVALUATION.md#appraisal-refactor-baseline-fm-app-01).
+No real-study evaluation or human reference adjudication took place.
+
 ## 2026-12-11 — Whole-interval interpretation in medical review
 
 [Issue #25](https://github.com/reblocke/forensic_metascience/issues/25) is implemented

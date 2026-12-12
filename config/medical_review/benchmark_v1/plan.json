@@ -1,0 +1,173 @@
+{
+  "cases": [
+    {
+      "bundle_reference": "data/private/medical_reviews/fm28-01/bundle.json",
+      "case_id": "fm28-01",
+      "common_source_version_id": "sourcever_086eeb0cf9df31dca9a123d3b4a0a6bcd800fd72957911abffca4ff5b11195c6",
+      "dependency_group": "fm28-family-1",
+      "partition": "development",
+      "previously_analyzed": false,
+      "profile_ids": [
+        "clinical_trial"
+      ],
+      "synthetic": true,
+      "upstream_full_bundle_source_version_ids": [
+        "sourcever_086eeb0cf9df31dca9a123d3b4a0a6bcd800fd72957911abffca4ff5b11195c6"
+      ]
+    },
+    {
+      "bundle_reference": "data/private/medical_reviews/fm28-02/bundle.json",
+      "case_id": "fm28-02",
+      "common_source_version_id": "sourcever_5baede563b323727bf6b17540d6567a35c831d3fc8af14e86d9e1ce3b42bc89e",
+      "dependency_group": "fm28-family-1",
+      "partition": "development",
+      "previously_analyzed": false,
+      "profile_ids": [
+        "clinical_trial"
+      ],
+      "synthetic": true,
+      "upstream_full_bundle_source_version_ids": [
+        "sourcever_5baede563b323727bf6b17540d6567a35c831d3fc8af14e86d9e1ce3b42bc89e"
+      ]
+    },
+    {
+      "bundle_reference": "data/private/medical_reviews/fm28-03/bundle.json",
+      "case_id": "fm28-03",
+      "common_source_version_id": "sourcever_729d2d43ceca06e37a7847b525e35fe84d0ed490ea5006bba1edc59a81b2b407",
+      "dependency_group": "fm28-family-2",
+      "partition": "development",
+      "previously_analyzed": false,
+      "profile_ids": [
+        "clinical_trial"
+      ],
+      "synthetic": true,
+      "upstream_full_bundle_source_version_ids": [
+        "sourcever_729d2d43ceca06e37a7847b525e35fe84d0ed490ea5006bba1edc59a81b2b407"
+      ]
+    },
+    {
+      "bundle_reference": "data/private/medical_reviews/fm28-04/bundle.json",
+      "case_id": "fm28-04",
+      "common_source_version_id": "sourcever_5e72e4026bffdb3d4bd71650c2054c7329abb7d609435511c5dbf69d28e91b21",
+      "dependency_group": "fm28-family-2",
+      "partition": "development",
+      "previously_analyzed": false,
+      "profile_ids": [
+        "clinical_trial"
+      ],
+      "synthetic": true,
+      "upstream_full_bundle_source_version_ids": [
+        "sourcever_5e72e4026bffdb3d4bd71650c2054c7329abb7d609435511c5dbf69d28e91b21"
+      ]
+    },
+    {
+      "bundle_reference": "data/private/medical_reviews/fm28-05/bundle.json",
+      "case_id": "fm28-05",
+      "common_source_version_id": "sourcever_e5432bb46cc2a99f7aaee20b0ac3f662f80b448983ea9a3ca07f93ae426b8888",
+      "dependency_group": "fm28-family-3",
+      "partition": "development",
+      "previously_analyzed": false,
+      "profile_ids": [
+        "clinical_trial"
+      ],
+      "synthetic": true,
+      "upstream_full_bundle_source_version_ids": [
+        "sourcever_e5432bb46cc2a99f7aaee20b0ac3f662f80b448983ea9a3ca07f93ae426b8888"
+      ]
+    },
+    {
+      "bundle_reference": "data/private/medical_reviews/fm28-06/bundle.json",
+      "case_id": "fm28-06",
+      "common_source_version_id": "sourcever_29b923f1ad2cf3100fb0f7da9c61b46e9c36a735e7b186bfef508c69b7c3b61a",
+      "dependency_group": "fm28-family-3",
+      "partition": "development",
+      "previously_analyzed": false,
+      "profile_ids": [
+        "clinical_trial"
+      ],
+      "synthetic": true,
+      "upstream_full_bundle_source_version_ids": [
+        "sourcever_29b923f1ad2cf3100fb0f7da9c61b46e9c36a735e7b186bfef508c69b7c3b61a"
+      ]
+    },
+    {
+      "bundle_reference": "data/private/medical_reviews/fm28-07/bundle.json",
+      "case_id": "fm28-07",
+      "common_source_version_id": "sourcever_644d4bc08be2d210fb12eba075512bb04f26df4581b0bcc4cab85e72c969571d",
+      "dependency_group": "fm28-family-4",
+      "partition": "development",
+      "previously_analyzed": false,
+      "profile_ids": [
+        "clinical_trial"
+      ],
+      "synthetic": true,
+      "upstream_full_bundle_source_version_ids": [
+        "sourcever_644d4bc08be2d210fb12eba075512bb04f26df4581b0bcc4cab85e72c969571d"
+      ]
+    },
+    {
+      "bundle_reference": "data/private/medical_reviews/fm28-08/bundle.json",
+      "case_id": "fm28-08",
+      "common_source_version_id": "sourcever_2693d3a58f6fde7b773918031c352af5b398ea7058e3b8e5346e8bfe9bb2ab62",
+      "dependency_group": "fm28-family-4",
+      "partition": "development",
+      "previously_analyzed": false,
+      "profile_ids": [
+        "clinical_trial"
+      ],
+      "synthetic": true,
+      "upstream_full_bundle_source_version_ids": [
+        "sourcever_2693d3a58f6fde7b773918031c352af5b398ea7058e3b8e5346e8bfe9bb2ab62"
+      ]
+    },
+    {
+      "bundle_reference": "data/private/medical_reviews/fm28-09/bundle.json",
+      "case_id": "fm28-09",
+      "common_source_version_id": "sourcever_4d4d186665c7a9365e9e34ff0f73f9b8ce0848acaf446c259dc605cca7670274",
+      "dependency_group": "fm28-family-5",
+      "partition": "development",
+      "previously_analyzed": false,
+      "profile_ids": [
+        "clinical_trial"
+      ],
+      "synthetic": true,
+      "upstream_full_bundle_source_version_ids": [
+        "sourcever_4d4d186665c7a9365e9e34ff0f73f9b8ce0848acaf446c259dc605cca7670274"
+      ]
+    },
+    {
+      "bundle_reference": "data/private/medical_reviews/fm28-10/bundle.json",
+      "case_id": "fm28-10",
+      "common_source_version_id": "sourcever_41a889fda7397fab9622a86d328afbd010f6e8cd04af54f6f0f37b18f7933baa",
+      "dependency_group": "fm28-family-6",
+      "partition": "development",
+      "previously_analyzed": false,
+      "profile_ids": [
+        "clinical_trial"
+      ],
+      "synthetic": true,
+      "upstream_full_bundle_source_version_ids": [
+        "sourcever_41a889fda7397fab9622a86d328afbd010f6e8cd04af54f6f0f37b18f7933baa"
+      ]
+    }
+  ],
+  "conditions": [
+    {
+      "condition_id": "strong_single_reviewer",
+      "runtime": null
+    },
+    {
+      "condition_id": "original_reviewer",
+      "runtime": null
+    },
+    {
+      "condition_id": "medical_adaptation",
+      "runtime": null
+    }
+  ],
+  "evaluation_id": "fm28-benchmark-v1",
+  "revision": 1,
+  "schema_version": "medical_evaluation_plan_input_v1",
+  "seed": 601,
+  "thresholds": null
+}

@@ -12,6 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Prepare the frozen PR 26 appraisal baseline for offline replay
+        run: git fetch --no-tags --depth=1 origin ef0c8e1210d7569642a2395cfb72e7e6a3a3755a
       - name: Set up Python
         uses: actions/setup-python@v5
         with:

@@ -1,5 +1,15 @@
 # Decisions (architecture + scientific choices)
 
+## 2026-12-11 — Freeze the unified manuscript review comparison at PR #26
+
+[Issue #28](https://github.com/reblocke/forensic_metascience/issues/28) uses
+`ef0c8e1` for both the strong single reviewer and the catalogue-v3 medical
+adaptation. Each arm receives the baseline's assembled instructions. Use
+separate frozen plans for the candidate revision and preserve the legacy
+upstream-reviewer condition. The synthetic rubric, sources and answers have
+separate hashes. Held-out study selection, scientific thresholds and adoption
+require owner approval. [Benchmark protocol](../config/medical_review/benchmark_v1/protocol.md).
+
 ## 2026-12-11 — Evaluate substantive claims across reported confidence intervals
 
 [Issue #25](https://github.com/reblocke/forensic_metascience/issues/25) and
