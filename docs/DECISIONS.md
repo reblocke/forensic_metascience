@@ -1,5 +1,16 @@
 # Decisions (architecture + scientific choices)
 
+## 2026-12-11 — Core trial reporting guidance and design reconciliation
+
+For [issue #31](https://github.com/reblocke/forensic_metascience/issues/31), use
+the owner-approved BMJ editions of CONSORT 2025 and SPIRIT 2025, with exact
+hashes and original sources. The design domain tracks item-level reporting,
+methodological concerns and chronology separately. A dated amendment can supply
+a new plan version. Establishing its prospective adoption requires separate
+evidence of adoption and timing relative to outcome access. Other reporting
+packs and legal obligations require independent sources and approval.
+[Source registry and operating guide](APPRAISAL_DESIGN.md).
+
 ## 2026-12-11 — Versioned, opt-in appraisal routing
 
 Issue #29 gives each of the 43 catalogue v3 checks one primary domain. The new local planner distinguishes study design from data source, aim, stage and trial or endpoint features. Scope filters retain coverage rows for excluded or deferred questions. Historical plans and their prompts retain their original identities. The single generated set of questions has no live backend qualification. [Appraisal routing guide](APPRAISAL_ROUTING.md)

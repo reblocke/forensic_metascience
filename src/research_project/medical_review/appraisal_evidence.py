@@ -21,6 +21,11 @@ from research_project.medical_review.records import (
 SCOPE = {"study_id", "comparison_id", "endpoint_id", "analysis_id"}
 COMMON = SCOPE | {"key", "references"}
 SPEC_FIELDS = set(FIELDS) | {
+    "allocation_concealment",
+    "consent_timing",
+    "interim_success_rules",
+    "adherence",
+    "harms_monitoring",
     "assignment_unit",
     "analysis_unit",
     "treatment_receipt",

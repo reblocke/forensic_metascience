@@ -1,0 +1,53 @@
+{
+  "schema_version": "appraisal_reporting_sources_v1",
+  "packs": [
+    {
+      "pack": "consort_2025",
+      "edition": "CONSORT 2025",
+      "supersedes": "CONSORT 2010",
+      "stage": "results",
+      "published_on": "2025-04-14",
+      "source_url": "https://doi.org/10.1136/bmj-2024-081123",
+      "download_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC11995449/fullTextXML",
+      "doi": "10.1136/bmj-2024-081123",
+      "pmcid": "PMC11995449",
+      "retrieved_on": "2026-12-11",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Hopewell et al. CONSORT 2025 statement: updated guideline for reporting randomised trials. BMJ (2025).",
+      "path": "config/medical_review/guidance_2025/consort.xml",
+      "sha256": "f9fbfe00268baad460722d487f2871730ec104cceccd7476a30d15fce382b56e",
+      "approval": "Owner authorized offline core checklist use on 2026-12-11",
+      "valid_until": null,
+      "kind": "reporting_standard"
+    },
+    {
+      "pack": "spirit_2025",
+      "edition": "SPIRIT 2025",
+      "supersedes": "SPIRIT 2013",
+      "stage": "protocol",
+      "published_on": "2025-04-28",
+      "source_url": "https://doi.org/10.1136/bmj-2024-081477",
+      "download_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12035670/fullTextXML",
+      "doi": "10.1136/bmj-2024-081477",
+      "pmcid": "PMC12035670",
+      "retrieved_on": "2026-12-11",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Chan et al. SPIRIT 2025 statement: updated guideline for protocols of randomised trials. BMJ (2025).",
+      "path": "config/medical_review/guidance_2025/spirit.xml",
+      "sha256": "b0ea2619d7c1e8eeb6fa37f5f5a7202a2466bee4d83a4a1807246fc6f51642e4",
+      "approval": "Owner authorized offline core checklist use on 2026-12-11",
+      "valid_until": null,
+      "kind": "reporting_standard"
+    }
+  ],
+  "unavailable": {
+    "CONSORT Harms 2022": "Separate source, rights and approval review pending.",
+    "ICH E9(R1)": "Separate source, rights and approval review pending.",
+    "CONSORT pragmatic": "Separate source, rights and approval review pending.",
+    "CONSORT cluster": "Separate source, rights and approval review pending.",
+    "CONSORT noninferiority/equivalence": "Separate source, rights and approval review pending.",
+    "TIDieR": "Separate source, rights and approval review pending."
+  }
+}

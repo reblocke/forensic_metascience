@@ -1,5 +1,16 @@
 # Handoff (for multi-session work)
 
+## 2026-12-11 — Design and reporting (#31)
+
+The design domain reads Table 1 in the two approved BMJ articles and compares
+endpoint-specific plan versions against actual reports. The synthetic fixtures
+exercise prospective amendments, competing registries, missing sources and a
+reported assignment mechanism that allows recruiters to predict treatment.
+Run `uv run --offline --locked pytest -q tests/medical_review/test_appraisal_design.py`.
+The [operating guide](APPRAISAL_DESIGN.md) includes the offline module entry point
+and source provenance. No real manuscript or medical-performance evaluation
+formed part of these checks.
+
 ## 2026-12-11 — Appraisal baseline and development benchmark (#28)
 
 The offline inventory reproduces the assembled instructions for both frozen

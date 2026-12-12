@@ -1,5 +1,9 @@
 # Optional medical manuscript reading layer
 
+The [design and reporting guide](APPRAISAL_DESIGN.md) covers the modular local
+workflow, approved CONSORT and SPIRIT editions, and planned-versus-observed
+endpoint reconciliation. The legacy workflow below retains its original guidance contracts.
+
 ## Status and authority
 
 FM-MED-01 is being delivered sequentially in this repository. The immutable
