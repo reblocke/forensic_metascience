@@ -1,0 +1,42 @@
+1a|Scheduled telephone follow-up after discharge: a randomized trial.
+1b|Parallel superiority trial in 80 discharged adults. Telephone follow-up yielded 4/40 readmissions versus 6/40 with usual care. Precision was limited.
+2|The synthetic register entry EXAMPLE-001 (https://example.invalid/EXAMPLE-001) was recorded on 15 December 2024.
+3|The original protocol and final analysis plan appear in appendices A and B of this synthetic report.
+4|The synthetic counts, dictionary, statistical code and call script are available in appendix C.
+5a|Departmental funds paid for calls. The department did not design the trial, analyze the data or write the report.
+5b|The authors declared no financial or other conflicts of interest.
+6|Discharge calls may uncover symptoms that would otherwise remain unrecognized. Their net effect on readmissions is uncertain.
+7|We compared readmissions and call-related distress between planned telephone follow-up and usual discharge care.
+8|Two patient advisers chose distress as a secondary outcome and edited the call script and plain-language report.
+9|Parallel, individually assigned, phase-free superiority trial with a planned 1:1 allocation.
+10|No outcomes, interventions, eligibility rules or analyses changed after enrollment began.
+11|Two community hospitals in Colorado enrolled patients from general medical wards.
+12a|Eligible participants were adults discharged home with a working telephone.
+12b|Participating hospitals provided medical ward care. Nurses delivering calls completed a two-hour training session.
+13|A trained ward nurse called within 48 hours using appendix C's symptom, medication and referral steps. Controls received the ordinary discharge instructions only.
+14|The primary endpoint was any readmission within 30 days. We compared the fraction of participants readmitted. Secondary distress was any report of distress during a scheduled follow-up interview at day 30.
+15|A blinded assessor asked both arms the same distress questions at day 30 and reviewed incident forms for other harms.
+16a|Feasibility determined the target of 80 participants. No formal power calculation was performed.
+16b|The protocol specified no interim analyses, stopping boundary or early efficacy decision.
+17a|The trial coordinator assigned treatment using medical record number parity.
+17b|Even numbers received calls. Odd numbers received usual care. No random draw, blocks or strata were used.
+18|The coordinator read the medical record number from the chart before assigning care. The upcoming assignment was visible to recruiting nurses.
+19|Recruiting nurses and the assigning coordinator both knew the upcoming assignment before the patient agreed to enroll.
+20a|Participants and treating nurses knew allocation. The outcome interviewer and analyst were blinded.
+20b|The interviewer received coded IDs and asked identical questions in both arms. Calls were distinguishable to participants.
+21a|We estimated arm risk differences for readmission and distress with unpooled Wald 95% confidence intervals.
+21b|The primary and distress analyses included all 80 assigned participants in the originally assigned arms.
+21c|Follow-up was complete for everyone, so the prespecified complete-observation analysis used all participants.
+21d|No additional, subgroup or sensitivity analyses were planned or performed.
+22a|Forty were assigned to each arm. All 40 call-arm participants received a call, all 40 controls received usual instructions and all 80 contributed outcomes.
+22b|No participant was lost or excluded following assignment in either arm.
+23a|Recruitment ran from January through March 2025. Day-30 follow-up in both arms ended in April 2025.
+23b|The trial ended after its planned sample and follow-up were complete.
+24a|A trained nurse completed each assigned call within 48 hours. All usual-care discharges used the ordinary instructions.
+24b|All 40 participants in each arm received the standard discharge summary and appointment information. No other discharge program was used.
+25|Baseline table. Call versus usual care: mean age 61 versus 62 years; women 19/40 versus 20/40; prior admission 8/40 versus 9/40.
+26|Readmission affected 4/40 versus 6/40 (risk difference -5 points, 95% CI -19.5 to 9.5, risk ratio 0.67). Distress affected 2/40 versus 2/40 (difference 0 points, 95% CI -9.6 to 9.6, risk ratio 1.0). All denominators were complete at day 30.
+27|Two participants in each group reported distress. There were no other recorded adverse events by day 30.
+28|No additional planned or exploratory analyses were conducted.
+29|The estimates are compatible with benefits and harms. The trial offers limited precision for both outcomes and no basis for a definitive change in care.
+30|Recruiters could predict assignment, the sample was small, and the two hospitals' findings may not transfer to other settings. Both outcomes and their uncertainty are reported.
