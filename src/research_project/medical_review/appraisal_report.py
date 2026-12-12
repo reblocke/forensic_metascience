@@ -53,7 +53,8 @@ def review_markdown(review, links=None):
                 [
                     f"### {_text(row['problem'])}",
                     "",
-                    f"{_text(row['domain'].replace('_', ' '))} · {_text(row['state'].replace('_', ' '))}",
+                    f"{_text(row['domain'].replace('_', ' '))} · "
+                    f"{_text(row['state'].replace('_', ' '))}",
                     "",
                 ]
             )
