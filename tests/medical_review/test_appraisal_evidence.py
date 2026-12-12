@@ -391,3 +391,34 @@ def test_threshold_needs_its_own_magnitude_scale_and_justification(
     else:
         with pytest.raises(ValueError, match="threshold"):
             build_appraisal_evidence(repo, b, x, plan=plan)
+
+
+def test_threshold_and_result_can_have_separate_statements_at_one_locator(workspace):
+    from hashlib import sha256
+
+    from research_project.inspect_sr.records import source_version_id
+
+    repo, b, x, _ = setup(workspace)
+    doc = next(d for d in b["documents"] if d["source_id"] == "ms")
+    path = repo / doc["path"]
+    path.write_text(
+        path.read_text() + "Estimated effect -2.0 percentage points. "
+        "The prespecified clinical threshold was 5 percentage points.\n"
+    )
+    doc["sha256"] = sha256(path.read_bytes()).hexdigest()
+    doc["source_version_id"] = source_version_id(doc["source_id"], doc["sha256"])
+    shared = [{"source_id": "ms", "locator": "line=4"}]
+    x["results"][0]["references"] = shared
+    x["claims"][0].update(
+        threshold="5 percentage points",
+        threshold_references=shared,
+        threshold_rationale="Proposed clinical threshold from the report.",
+    )
+    p = build_appraisal_plan(repo, b)
+    assert (
+        build_appraisal_evidence(repo, b, x, plan=p)["claims"][0]["threshold_justification"]
+        == "requires_independent_review"
+    )
+    x["claims"][0]["threshold"] = "-2.0 percentage points"
+    with pytest.raises(ValueError, match="threshold"):
+        build_appraisal_evidence(repo, b, x, plan=p)

@@ -284,16 +284,28 @@ def _bind_threshold(value, anchors, linked_results):
         units = next(iter(result_units))
     if not units or (result_units and units.casefold() not in {u.casefold() for u in result_units}):
         raise ValueError("The threshold needs a defined scale matching the linked result.")
-    result_refs = {e for row in linked_results for e in row["evidence_ids"]}
     boundary = rf"(?<![.\w+−-]){re.escape(number)}\s*{re.escape(units)}(?![\w-])"
     marker = re.compile(
         r"\b(?:thresholds?|margins?|MCID|minimum (?:clinically )?important differences?)\b", re.I
     )
     stated_value = re.compile(marker.pattern + r"(?:\(s\))?[^\d.;]{0,32}?" + boundary, re.I)
     for anchor in anchors:
-        if anchor["evidence_id"] in result_refs:
-            continue
-        for clause in re.split(r";|\n|(?<=[.!?])\s+|,?\s+(?:but|whereas)\s+", anchor["raw_value"]):
+        clauses = re.split(r";|\n|(?<=[.!?])\s+|,?\s+(?:but|whereas)\s+", anchor["raw_value"])
+        shared = [r for r in linked_results if anchor["evidence_id"] in r["evidence_ids"]]
+        if shared:
+            # One PDF page can contain both statements. Require a separate source clause
+            # for an actual linked result so one number cannot do both jobs.
+            values = {r[k] for r in shared for k in NUMBER if r.get(k) is not None}
+            if not any(
+                not marker.search(part)
+                and any(
+                    re.search(r"(?<![.\w+−-])" + re.escape(v) + r"(?!\w|\.\d)", part)
+                    for v in values
+                )
+                for part in clauses
+            ):
+                continue
+        for clause in clauses:
             if stated_value.search(clause) and not re.search(
                 r"\b(?:no|unknown|unavailable|undefined|observed|estimated|not established)\b",
                 clause,
