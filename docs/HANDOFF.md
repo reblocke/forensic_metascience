@@ -1,5 +1,23 @@
 # Handoff (for multi-session work)
 
+## 2026-12-11 — Opt-in manuscript appraisal and revision comparison
+
+Run `uv run --offline --locked python scripts/medical_review.py appraisal-example --html --pdf`
+to review the same fictional manuscript with two levels of source access and then review its
+corrected revision. The example preserves the reported event count and the stated rationale
+for estimating mean spending. Outside-hospital events remain unquantified. The generated
+table identifies the denominator that differed from the abstract.
+
+Use `uv run --offline --locked python scripts/compare_appraisal_benchmark.py` to reproduce
+the matched-source benchmark plans. The frozen reference and scoring protocol precede
+evaluation. Blinded assessments of defect detection, unsupported criticisms, repair
+usefulness and human time are pending. The default workflow remains the historical one.
+
+The [operator guide](MANUSCRIPT_APPRAISAL.md) includes commands for private review and
+revision comparison. [Issue #27](https://github.com/reblocke/forensic_metascience/issues/27)
+records the component PRs, their verification and the remaining adoption decision.
+
+
 ## 2026-12-11 — Design and reporting (#31)
 
 The design domain reads Table 1 in the two approved BMJ articles and compares

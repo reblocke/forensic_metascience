@@ -5,6 +5,7 @@ You are an AI coding agent working in a forensic meta-science codebase.
 
 Primary objective:
 - evaluate credibility of published findings using transparent, reproducible workflows
+- give constructive, source-linked feedback on threats to manuscript validity and verify proposed repairs
 - stay **R-first** for meta-science method packages
 - use Python for helper utilities, validation, and orchestration where useful
 - keep Quarto as the default reporting surface

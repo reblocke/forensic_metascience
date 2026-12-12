@@ -282,6 +282,9 @@ def parser() -> argparse.ArgumentParser:
     evaluation_report.add_argument("--analysis-run", required=True, type=Path)
     evaluation_report.add_argument("--html", action="store_true")
     evaluation_report.add_argument("--pdf", action="store_true")
+    from research_project.medical_review.appraisal_cli import add_appraisal_commands
+
+    add_appraisal_commands(commands)
     return cli
 
 
@@ -289,7 +292,11 @@ def main() -> int:
     cli = parser()
     args = cli.parse_args()
     try:
-        if args.operation == "plan":
+        if args.operation in {"appraise", "appraisal-example", "compare-revisions"}:
+            from research_project.medical_review.appraisal_cli import appraisal_command
+
+            appraisal_command(ROOT, args)
+        elif args.operation == "plan":
             if (args.module or args.check) and not args.appraisal:
                 cli.error("--module and --check require --appraisal.")
             if args.appraisal and args.profile:
