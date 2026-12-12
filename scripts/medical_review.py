@@ -14,6 +14,7 @@ sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from research_project.medical_review.appraisal_routing import DOMAINS, build_appraisal_plan
 from research_project.medical_review.audit import (
     consolidate_reviews,
     record_human_disposition,
@@ -84,6 +85,12 @@ def parser() -> argparse.ArgumentParser:
             "other",
         ],
     )
+    plan.add_argument(
+        "--appraisal", action="store_true", help="Use the versioned four-domain appraisal plan."
+    )
+    filters = plan.add_mutually_exclusive_group()
+    filters.add_argument("--module", choices=DOMAINS, help="Select one appraisal domain.")
+    filters.add_argument("--check", help="Select one stable appraisal check ID.")
     plan.add_argument("--dry-run", action="store_true")
     plan.add_argument("--offline", action="store_true")
     recovery = commands.add_parser(
@@ -269,6 +276,10 @@ def main() -> int:
     args = cli.parse_args()
     try:
         if args.operation == "plan":
+            if (args.module or args.check) and not args.appraisal:
+                cli.error("--module and --check require --appraisal.")
+            if args.appraisal and args.profile:
+                cli.error("Use bundle appraisal_scopes to declare appraisal characteristics.")
             path = args.bundle if args.bundle.is_absolute() else ROOT / args.bundle
             if not path.exists():
                 result = {
@@ -278,6 +289,9 @@ def main() -> int:
                     "model_calls": 0,
                     "files_written": 0,
                 }
+            elif args.appraisal:
+                bundle, _ = load_bundle(ROOT, path)
+                result = build_appraisal_plan(ROOT, bundle, module=args.module, check_id=args.check)
             else:
                 bundle, digest = load_bundle(ROOT, path)
                 context = build_study_context(bundle, bundle.get("context_fields"))
