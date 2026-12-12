@@ -4,6 +4,15 @@
 
 Issue #29 gives each of the 43 catalogue v3 checks one primary domain. The new local planner distinguishes study design from data source, aim, stage and trial or endpoint features. Scope filters retain coverage rows for excluded or deferred questions. Historical plans and their prompts retain their original identities. The single generated set of questions has no live backend qualification. [Appraisal routing guide](APPRAISAL_ROUTING.md)
 
+## 2026-12-11 — Bind shared manuscript evidence to its source version
+
+The optional offline evidence command reads files explicitly listed in the
+operator's study bundle. A separate extraction file proposes study facts,
+results and claim links. Source hashes, typed locators, scoped record identities
+and a separately attested mapping review retain the basis for each assertion.
+The legacy medical and INSPECT-SR records retain their original contracts.
+See the [operator instructions](APPRAISAL_EVIDENCE.md).
+
 ## 2026-12-11 — Freeze the unified manuscript review comparison at PR #26
 
 [Issue #28](https://github.com/reblocke/forensic_metascience/issues/28) uses

@@ -93,6 +93,13 @@ def parser() -> argparse.ArgumentParser:
     filters.add_argument("--check", help="Select one stable appraisal check ID.")
     plan.add_argument("--dry-run", action="store_true")
     plan.add_argument("--offline", action="store_true")
+    evidence = commands.add_parser(
+        "appraisal-evidence", help="Index local sources and render proposed evidence mappings."
+    )
+    evidence.add_argument("--bundle", type=Path, required=True)
+    evidence.add_argument("--input", type=Path, help="Optional offline extraction JSON.")
+    evidence.add_argument("--review", type=Path, help="Separate human mapping attestation.")
+    evidence.add_argument("--offline", required=True, action="store_true")
     recovery = commands.add_parser(
         "import-codex", help="Recover a completed saved Codex response without a model call."
     )
@@ -290,7 +297,9 @@ def main() -> int:
                     "files_written": 0,
                 }
             elif args.appraisal:
-                bundle, _ = load_bundle(ROOT, path)
+                from research_project.medical_review.appraisal_sources import load_appraisal_bundle
+
+                bundle = load_appraisal_bundle(ROOT, path)
                 result = build_appraisal_plan(ROOT, bundle, module=args.module, check_id=args.check)
             else:
                 bundle, digest = load_bundle(ROOT, path)
@@ -316,6 +325,12 @@ def main() -> int:
                     },
                 }
             print(json.dumps(result, sort_keys=True))
+        elif args.operation == "appraisal-evidence":
+            from research_project.medical_review.appraisal_evidence_review import (
+                save_appraisal_evidence,
+            )
+
+            print(save_appraisal_evidence(ROOT, args.bundle, args.input, args.review))
         elif args.operation == "import-codex":
             from research_project.medical_review.codex_recovery import import_codex
 

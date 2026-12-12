@@ -693,3 +693,7 @@ The manual packet retains proposals, evidence, human dispositions, arithmetic,
 method-handoff and numeric-input-review IDs plus required
 source/locator/wording/rationale checks. No INSPECT-SR store, official response,
 finalized assessment, synthesis disposition or public export is written.
+
+## Shared manuscript evidence
+
+Use the [offline evidence command](APPRAISAL_EVIDENCE.md) to index authorized sources and review proposed study facts, results and claim links.
