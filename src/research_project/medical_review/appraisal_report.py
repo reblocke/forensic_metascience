@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+from collections import defaultdict
 from pathlib import Path
 from urllib.parse import quote
 
@@ -69,9 +70,42 @@ def review_markdown(review, links=None):
                 source = f"[{label}]({href})" if href else label
                 lines.append(f"- {source}. {_text(ev['raw_value'])}")
             lines.append("")
+    design = review.get("module_outputs", {}).get("design", {})
+    checklist = design.get("reporting_checklist", [])
+    if checklist:
+        lines.extend(["## Reporting checklist", ""])
+        grouped = defaultdict(list)
+        for item in checklist:
+            key = (item["pack"], item.get("comparison_id"), item.get("endpoint_id"), item["status"])
+            grouped[key].append(item)
+        for (pack, comparison, endpoint, status), items in grouped.items():
+            scope = " / ".join(str(s) for s in (comparison, endpoint) if s)
+            item_ids = ", ".join(str(i["item_id"]) for i in items)
+            locations = sorted(
+                {
+                    f"{anchors[e]['source_id']}, {anchors[e]['locator']}"
+                    for i in items
+                    for e in i["evidence_ids"]
+                }
+            )
+            label = _text(pack.replace("_", " ").upper())
+            description = _text(status.replace("_", " "))
+            line = f"- {label} ({_text(scope or 'study')}), {description}: {_text(item_ids)}."
+            if locations:
+                line += " Sources: " + _text("; ".join(locations)) + "."
+            lines.append(line)
+        lines.append("")
+    if not review["issues"]:
+        lines.extend(
+            [
+                "No issue-level assessment was produced for this selection. "
+                "Inspect the coverage and remaining source requirements below.",
+                "",
+            ]
+        )
     lines.extend(["## Coverage", ""])
     for state, count in sorted(review["coverage_summary"].items()):
-        lines.append(f"- {_text(state)}: {count}")
+        lines.append(f"- {_text(state.replace('_', ' '))}: {count}")
     lines.extend(f"- {_text(gap)}" for gap in review["coverage_gaps"])
     lines.extend(["", "The ledger records the scope and source versions for this review.", ""])
     return "\n".join(lines)
