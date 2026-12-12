@@ -251,3 +251,143 @@ def test_plan_binds_authorized_additional_source_versions(workspace):
     (repo / code["path"]).write_text("changed")
     with pytest.raises(ValueError, match="hash"):
         load_appraisal_bundle(repo, bp)
+
+
+@pytest.mark.parametrize(
+    ("value", "accepted"),
+    [
+        ("P < 0.019", True),
+        ("<0.019", True),
+        ("0.01", False),
+        ("0.019", False),
+        ("=0.019", False),
+        ("P < 0.01", False),
+        ("P < 0.0190", False),
+    ],
+)
+def test_reported_p_value_requires_whole_source_notation(value, accepted):
+    from research_project.medical_review.appraisal_evidence import _result
+
+    row = {"analysis_id": "primary", "endpoint_id": "events", "p_value": value}
+    evidence = [{"raw_value": "Adjusted effect −2.0. P < 0.019.", "locator": "line=1"}]
+    if accepted:
+        _result(row, evidence)
+    else:
+        with pytest.raises(ValueError, match="p-value"):
+            _result(row, evidence)
+
+
+def test_reported_unicode_minus_preserves_raw_text_and_parses_arithmetic():
+    from decimal import Decimal
+
+    from research_project.medical_review.appraisal_evidence import _result, appraisal_decimal
+
+    row = {
+        "analysis_id": "primary",
+        "endpoint_id": "events",
+        "point_estimate": "−2.0",
+        "lower": "−2e−3",
+    }
+    refs = [{"raw_value": "Adjusted effect −2.0. Lower bound −2e−3.", "locator": "line=1"}]
+    _result(row, refs)
+    assert row["point_estimate"] == "−2.0"
+    assert appraisal_decimal(row["point_estimate"]) == Decimal("-2.0")
+    assert appraisal_decimal(row["lower"]) == Decimal("-0.002")
+    for fabricated in ("2.0", "-2.0"):
+        with pytest.raises(ValueError):
+            _result({**row, "point_estimate": fabricated}, refs)
+
+
+def test_docx_footnote_anchors_and_incomplete_visual_coverage(workspace):
+    from hashlib import sha256
+    from zipfile import ZipFile
+
+    from research_project.inspect_sr.records import source_version_id
+
+    repo, bundle, extraction, _ = setup(workspace)
+    original = bundle["documents"][0]
+    path = (repo / original["path"]).with_name("footnoted.docx")
+    ns = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    with ZipFile(path, "w") as pkg:
+        pkg.writestr(
+            "word/document.xml",
+            f'<w:document xmlns:w="{ns}"><w:body><w:p><w:r><w:t>Results</w:t>'
+            '<w:footnoteReference w:id="4"/></w:r></w:p></w:body></w:document>',
+        )
+        pkg.writestr(
+            "word/footnotes.xml",
+            f'<w:footnotes xmlns:w="{ns}"><w:footnote w:id="4"><w:p>'
+            "<w:r><w:t>Hospitalizations include readmissions.</w:t></w:r></w:p>"
+            "</w:footnote></w:footnotes>",
+        )
+    digest = sha256(path.read_bytes()).hexdigest()
+    bundle["documents"].append(
+        {
+            **original,
+            "source_id": "word",
+            "source_version_id": source_version_id("word", digest),
+            "role": "supplement",
+            "path": str(path.relative_to(repo)),
+            "sha256": digest,
+        }
+    )
+    ledger = build_appraisal_evidence(
+        repo, bundle, extraction, plan=build_appraisal_plan(repo, bundle)
+    )
+    note = next(
+        e for e in ledger["evidence"] if e["raw_value"] == "Hospitalizations include readmissions."
+    )
+    assert note["locator"] == "footnote=4:paragraph=1"
+    coverage = next(c for c in ledger["coverage"] if c["source_id"] == "word")
+    assert coverage["status"] == "partial" and "layout" in coverage["limitation"]
+
+
+@pytest.mark.parametrize(
+    ("threshold", "source", "accepted"),
+    [
+        ("999 percentage points", "Patients had fewer events by day 30.", False),
+        ("3 percentage points", "The estimated difference was 3 percentage points.", False),
+        ("3 percentage points", "Clinical threshold 30 percentage points.", False),
+        (
+            "3 percentage points",
+            "The threshold was 6 percentage points and observed effect 3 percentage points.",
+            False,
+        ),
+        ("3 percentage points", "The clinical threshold was 3 percent.", False),
+        (
+            "3 percentage points",
+            "The prespecified clinical threshold was 3 percentage points.",
+            True,
+        ),
+        ("3", "The prespecified clinical threshold was 3 percentage points.", True),
+    ],
+)
+def test_threshold_needs_its_own_magnitude_scale_and_justification(
+    workspace, threshold, source, accepted
+):
+    from hashlib import sha256
+
+    from research_project.inspect_sr.records import source_version_id
+
+    repo, b, x, _ = setup(workspace)
+    doc = next(d for d in b["documents"] if d["source_id"] == "sap")
+    path = repo / doc["path"]
+    old = doc["source_version_id"]
+    path.write_text(path.read_text() + source + "\n")
+    doc["sha256"] = sha256(path.read_bytes()).hexdigest()
+    doc["source_version_id"] = source_version_id("sap", doc["sha256"])
+    for d in b["appraisal_sources"]["documents"]:
+        if d.get("supersedes_source_version_id") == old:
+            d["supersedes_source_version_id"] = doc["source_version_id"]
+    x["claims"][0].update(
+        threshold=threshold,
+        threshold_references=[{"source_id": "sap", "locator": "line=2"}],
+        threshold_rationale="Proposed interpretation benchmark.",
+    )
+    plan = build_appraisal_plan(repo, b)
+    if accepted:
+        ledger = build_appraisal_evidence(repo, b, x, plan=plan)
+        assert ledger["claims"][0]["threshold_justification"] == "requires_independent_review"
+    else:
+        with pytest.raises(ValueError, match="threshold"):
+            build_appraisal_evidence(repo, b, x, plan=plan)

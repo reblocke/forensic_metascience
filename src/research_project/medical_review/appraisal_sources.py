@@ -38,11 +38,33 @@ def _document_units(raw, suffix):
 
         if suffix == ".docx":
             stream = io.BytesIO(raw)
+            ns = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
             with ZipFile(stream) as archive:
                 if sum(entry.file_size for entry in archive.infolist()) > MAX_BYTES:
                     raise ValueError("Expanded document exceeds the appraisal intake budget.")
                 root = ElementTree.fromstring(archive.read("word/document.xml"))
-            ns = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
+                for kind in ("footnote", "endnote"):
+                    filename = f"word/{kind}s.xml"
+                    if filename not in archive.namelist():
+                        continue
+                    notes = ElementTree.fromstring(archive.read(filename))
+                    seen = set()
+                    for note in notes.findall("w:" + kind, ns):
+                        note_id = note.get(f"{{{ns['w']}}}id")
+                        if note.get(f"{{{ns['w']}}}type") in {
+                            "separator",
+                            "continuationSeparator",
+                            "continuationNotice",
+                        }:
+                            continue
+                        if not note_id or note_id in seen:
+                            raise ValueError("Word note has an ambiguous identity.")
+                        seen.add(note_id)
+                        for i, p in enumerate(note.findall(".//w:p", ns), 1):
+                            yield (
+                                f"{kind}={note_id}:paragraph={i}",
+                                "".join(t.text or "" for t in p.findall(".//w:t", ns)),
+                            )
             for i, para in enumerate(root.findall(".//w:body/w:p", ns), 1):
                 yield f"paragraph={i}", "".join(t.text or "" for t in para.findall(".//w:t", ns))
             stream.seek(0)
@@ -199,6 +221,8 @@ def index_sources(repo: Path, bundle: dict):
         suffix = path.suffix.lower()
         parser = "appraisal_" + suffix.lstrip(".")
         parser_version = "1" if suffix != ".pdf" else "1/pypdf-" + version("pypdf")
+        if suffix == ".docx":
+            parser_version = "2"
         try:
             for locator, value in _document_units(raw, suffix):
                 total_text += len(value.encode())
@@ -236,6 +260,14 @@ def index_sources(repo: Path, bundle: dict):
             status["indexed_units"] = 0
             continue
         status["status"] = "indexed" if status["indexed_units"] else "cannot_verify"
+        if suffix == ".docx" and status["indexed_units"]:
+            status.update(
+                status="partial",
+                limitation=(
+                    "Body text, table cells, footnotes and endnotes were indexed. Images, headers, "
+                    "embedded objects, tracked changes and page layout require source review."
+                ),
+            )
         if suffix == ".pdf" and status["indexed_units"]:
             status.update(
                 status="partial", limitation="Text indexed; images and layout require page review."
