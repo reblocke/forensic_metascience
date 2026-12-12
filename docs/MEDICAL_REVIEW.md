@@ -701,3 +701,5 @@ finalized assessment, synthesis disposition or public export is written.
 ## Shared manuscript evidence
 
 Use the [offline evidence command](APPRAISAL_EVIDENCE.md) to index authorized sources and review proposed study facts, results and claim links.
+
+The [statistical appraisal guide](APPRAISAL_STATISTICS.md) describes source-bound method questions and whole-interval assessment of linked claims.

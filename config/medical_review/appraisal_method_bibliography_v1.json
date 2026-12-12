@@ -1,0 +1,157 @@
+{
+  "schema_version": "appraisal_method_bibliography_v1",
+  "retrieved_on": "2026-12-11",
+  "sources": [
+    {
+      "key": "greenland",
+      "doi": "10.1214/ss/1009211805",
+      "title": "Confounding and collapsibility in causal inference",
+      "first_author": "Greenland",
+      "year": 1999,
+      "journal": "Statistical Science",
+      "metadata_sha256": "8d98e9a9fa6c0ad8225c26f0be0ad71ec6474549b60f1f4761a13ede092dabab",
+      "primary_source": "https://www.stat.ubc.ca/~rollin/papers/GreenlandStatSci1999.pdf",
+      "passage_locator": "Discussion of collapsibility, pp. 38–40",
+      "topic": "A conditional odds ratio may differ from a marginal odds ratio even without confounding.",
+      "limit": "This does not identify the preferred measure for a particular estimand.",
+      "related_questions": [
+        "effect_scale"
+      ],
+      "rights": "citation and original commentary only; no source material redistributed",
+      "source_license": "redistribution license not established",
+      "source_derived_rules": "pending_scientific_approval"
+    },
+    {
+      "key": "senn",
+      "doi": "10.1136/bmj.329.7472.966",
+      "title": "Individual response to treatment: is it a valid assumption?",
+      "first_author": "Senn",
+      "year": 2004,
+      "journal": "BMJ",
+      "metadata_sha256": "2eaa312deda8356c3834ae4fff597fe9a99ad994482caf16fe71def0ba6521f9",
+      "primary_source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC524113/",
+      "passage_locator": "Main text, treatment-by-patient interaction and repeated responses",
+      "topic": "Variation in observed outcomes alone cannot establish stable variation in individual treatment response.",
+      "limit": "Replicated observations and a credible comparison can answer more specific questions.",
+      "related_questions": [
+        "individual_response"
+      ],
+      "rights": "citation and original commentary only; no source material redistributed",
+      "source_license": "redistribution license not established",
+      "source_derived_rules": "pending_scientific_approval"
+    },
+    {
+      "key": "kent",
+      "doi": "10.7326/M18-3667",
+      "title": "The Predictive Approaches to Treatment effect Heterogeneity (PATH) Statement",
+      "first_author": "Kent",
+      "year": 2020,
+      "journal": "Annals of Internal Medicine",
+      "metadata_sha256": "348b69eb1a0815bf12ab3aa8691334e0a0b6bccd64dba4b0eba773081b4aeec1",
+      "primary_source": "https://pubmed.ncbi.nlm.nih.gov/31711134/",
+      "passage_locator": "Abstract, risk modeling and effect modeling",
+      "topic": "Risk stratification and modeling treatment interactions address different questions about heterogeneity.",
+      "limit": "Predictive modeling of treatment effect requires a comparative design and validation.",
+      "related_questions": [
+        "subgroup_contrast",
+        "causal_prediction"
+      ],
+      "rights": "citation and original commentary only; no source material redistributed",
+      "source_license": "redistribution license not established",
+      "source_derived_rules": "pending_scientific_approval"
+    },
+    {
+      "key": "lewis_viele",
+      "doi": "10.1001/jama.2023.8972",
+      "title": "Revisiting the Analogy Between Clinical Trials and Diagnostic Tests by Interpreting a Negative Trial as a Negative Test for Efficacy",
+      "first_author": "Lewis",
+      "year": 2023,
+      "journal": "JAMA",
+      "metadata_sha256": "62162eddc2445a6c50dc66dfc43495fdfff2c6c315765b55c1abaf2ac5bc170c",
+      "primary_source": "https://jamanetwork.com/journals/jama/article-abstract/2806175",
+      "passage_locator": "Opening discussion of the negative-test analogy",
+      "topic": "Evidence from a negative trial depends on its ability to detect the hypothesized effect.",
+      "limit": "A confidence interval alone does not supply an exact likelihood or posterior probability.",
+      "related_questions": [],
+      "rights": "citation and original commentary only; no source material redistributed",
+      "source_license": "redistribution license not established",
+      "source_derived_rules": "pending_scientific_approval"
+    },
+    {
+      "key": "degtiar_rose",
+      "doi": "10.1146/annurev-statistics-042522-103837",
+      "title": "A Review of Generalizability and Transportability",
+      "first_author": "Degtiar",
+      "year": 2023,
+      "journal": "Annual Review of Statistics and Its Application",
+      "metadata_sha256": "152be1850c5b7db4f0dc17caa667ae0751960455d2b1609f9fa32a870380b715",
+      "primary_source": "https://www.annualreviews.org/content/journals/10.1146/annurev-statistics-042522-103837",
+      "passage_locator": "Abstract, target population and assumptions",
+      "topic": "The target population and the assumptions that link it to the study determine the interpretation of a transported effect.",
+      "limit": "Differences in sample composition alone do not establish bias in an effect estimate.",
+      "related_questions": [
+        "transportability"
+      ],
+      "rights": "citation and original commentary only; no source material redistributed",
+      "source_license": "CC BY 4.0",
+      "source_derived_rules": "pending_scientific_approval"
+    },
+    {
+      "key": "ofori",
+      "doi": "10.1016/j.jclinepi.2023.06.022",
+      "title": "Noninferiority margins exceed superiority effect estimates for mortality in cardiovascular trials in high-impact journals",
+      "first_author": "Ofori",
+      "year": 2023,
+      "journal": "Journal of Clinical Epidemiology",
+      "metadata_sha256": "12226df58d2d8f6e1020356509841b3ed690dab5b651bb10dc1c592b8f499e1e",
+      "primary_source": "https://pubmed.ncbi.nlm.nih.gov/37421996/",
+      "passage_locator": "Abstract, cardiovascular mortality trial sample, results and conclusion",
+      "topic": "The surveyed margins varied and were compared with effects reported in positive superiority trials.",
+      "limit": "The empirical distribution does not determine an acceptable margin for a new clinical context.",
+      "related_questions": [
+        "margin_validity"
+      ],
+      "rights": "citation and original commentary only; no source material redistributed",
+      "source_license": "Copyright 2023 Elsevier Inc.; all rights reserved",
+      "source_derived_rules": "pending_scientific_approval"
+    },
+    {
+      "key": "rufibach",
+      "doi": "10.1186/s13063-024-08186-7",
+      "title": "Survival analysis for AdVerse events with VarYing follow-up times (SAVVY): summary of findings and assessment of existing guidelines",
+      "first_author": "Rufibach",
+      "year": 2024,
+      "journal": "Trials",
+      "metadata_sha256": "3478d3d5032486b1a13406fe6f7cd41a13eaad1c642d06454697aaa487e6f72d",
+      "primary_source": "https://link.springer.com/article/10.1186/s13063-024-08186-7",
+      "passage_locator": "Abstract, competing events and varying follow-up",
+      "topic": "Varying follow-up and competing events affect which adverse-event risk estimators answer a specified question.",
+      "limit": "The appropriate estimator depends on the adverse event estimand and observation process.",
+      "related_questions": [
+        "competing_death"
+      ],
+      "rights": "citation and original commentary only; no source material redistributed",
+      "source_license": "CC BY 4.0",
+      "source_derived_rules": "pending_scientific_approval"
+    },
+    {
+      "key": "yehya",
+      "doi": "10.1164/rccm.201810-2050CP",
+      "title": "Reappraisal of Ventilator-Free Days in Critical Care Research",
+      "first_author": "Yehya",
+      "year": 2019,
+      "journal": "American Journal of Respiratory and Critical Care Medicine",
+      "metadata_sha256": "81c82e5a99417297a8b9aacdef3c878279dcc2a9f7ef30d31dc37b7f4abba407",
+      "primary_source": "https://pubmed.ncbi.nlm.nih.gov/31034248/",
+      "passage_locator": "Recommendations on reporting component outcomes with ventilator-free days",
+      "topic": "Deaths and time receiving ventilation can both affect the composite and deserve separate examination.",
+      "limit": "The component interpretation depends on the actual definition and handling of death.",
+      "related_questions": [
+        "days_alive"
+      ],
+      "rights": "citation and original commentary only; no source material redistributed",
+      "source_license": "redistribution license not established",
+      "source_derived_rules": "pending_scientific_approval"
+    }
+  ]
+}

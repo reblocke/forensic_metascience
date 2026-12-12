@@ -24,6 +24,14 @@ and a separately attested mapping review retain the basis for each assertion.
 The legacy medical and INSPECT-SR records retain their original contracts.
 See the [operator instructions](APPRAISAL_EVIDENCE.md).
 
+## 2026-12-11 — Separate estimator checks from claim interpretation
+
+Issue #33 adds source-bound methodological questions and uses comparator
+revision 2 for whole-interval assessments in the new workflow. The comparator
+receives a single selected endpoint and the linked claim, result and source
+references. Synthetic controls verify these mappings. New source-derived
+scientific rules await review. See the [statistical appraisal guide](APPRAISAL_STATISTICS.md).
+
 ## 2026-12-11 — Freeze the unified manuscript review comparison at PR #26
 
 [Issue #28](https://github.com/reblocke/forensic_metascience/issues/28) uses
