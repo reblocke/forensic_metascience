@@ -77,3 +77,16 @@ def test_registered_review_rejects_tampering(tmp_path):
     path.write_text("{}")
     with pytest.raises(ValueError, match="hash mismatch"):
         load_review_snapshot(repo, run)
+
+
+def test_refuse_ledger_that_cannot_be_reopened(tmp_path, monkeypatch):
+    from research_project.medical_review import appraisal_report
+
+    repo, bundle, *_ = create_workspace(tmp_path, ROOT)
+    review = model()
+    review.pop("review_id")
+    review["bundle_sha256"] = content_hash(read_json(bundle))
+    review["review_id"] = identity("appraisal", review)
+    monkeypatch.setattr(appraisal_report, "MAX_JSON_BYTES", 400, raising=False)
+    with pytest.raises(ValueError, match="size limit"):
+        render_appraisal(repo, bundle, review)

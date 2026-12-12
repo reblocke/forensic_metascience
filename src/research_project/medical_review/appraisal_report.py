@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 from collections import defaultdict
@@ -13,12 +14,12 @@ from research_project.run_manifest import create_run, sha256_file, update_run
 from .appraisal_revision import validate_appraisal
 from .audit import recorded_artifact, validate_run_artifacts
 from .records import (
+    MAX_JSON_BYTES,
     PRIVATE_RUNS,
     PRIVATE_SOURCES,
     content_hash,
     private_path,
     read_json,
-    write_json,
 )
 from .reporting import _escaped
 
@@ -121,6 +122,10 @@ def review_markdown(review, links=None):
 def render_appraisal(repo, bundle_path, review, *, html=False, pdf=False):
     """Use an immutable run for the ledger, Markdown and optional Quarto reports."""
     validate_appraisal(review)
+    serialized = json.dumps(review, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False)
+    encoded = (serialized + "\n").encode("utf-8")
+    if len(encoded) > MAX_JSON_BYTES:
+        raise ValueError("Appraisal ledger exceeds the private snapshot size limit.")
     repo = repo.resolve()
     boundary = PRIVATE_SOURCES / review["study_id"]
     bundle_path = private_path(repo, bundle_path, boundary)
@@ -147,7 +152,9 @@ def render_appraisal(repo, bundle_path, review, *, html=False, pdf=False):
     )
     try:
         path = run / LEDGER
-        write_json(path, review)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("xb") as stream:
+            stream.write(encoded)
         update_run(manifest, artifact=str(path))
         directory = run / "reports/appraisal"
         directory.mkdir(parents=True)
