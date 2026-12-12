@@ -52,10 +52,13 @@ def review(repo, *, supporting, corrected=False, **options):
 
 
 def denominator(model):
+    evidence = {e["evidence_id"]: (e["source_id"], e["locator"]) for e in model["evidence"]}
     matches = [
         r
         for r in model["issues"]
-        if r["domain"] == "data_fidelity" and "abstract" in r["subject_key"]
+        if r["check_id"] == "core.source_consistency"
+        and {("manuscript", "line=2"), ("manuscript", "line=3")}
+        <= {evidence[e] for e in r["evidence_ids"]}
     ]
     assert len(matches) == 1
     return matches[0]
@@ -114,3 +117,27 @@ def test_unified_review_renders_source_locations_html_pdf(workspace, preserve_sy
     preserve_synthetic_artifact(
         "manuscript-revision-ledger.json", run / "processed/appraisal/revision_ledger.json"
     )
+
+
+def test_source_inspection_can_establish_reporting_omission_without_a_quote(workspace):
+    from research_project.medical_review.appraisal_design import assess_loaded_design
+    from research_project.medical_review.appraisal_workflow import assemble_appraisal
+
+    repo = workspace[0]
+    bundle_path, extraction = stage_example(repo, supporting=False, corrected=False)
+    bundle, plan, ledger = load_appraisal_evidence(repo, bundle_path, extraction)
+    scope = bundle["appraisal_scopes"][0]
+    reading = {
+        **{k: scope[k] for k in ("study_id", "comparison_id", "endpoint_id")},
+        "pack": "consort_2025",
+        "item_id": "2",
+        "status": "not_found",
+        "rationale": "No trial registration information was found in the inspected manuscript.",
+        "inspected_source_version_ids": [ledger["sources"][0]["source_version_id"]],
+        "evidence_ids": [],
+    }
+    design = assess_loaded_design(repo, bundle, plan, ledger, inputs={"reporting": [reading]})
+    review = assemble_appraisal(bundle, plan, ledger, {"design": design})
+    finding = next(i for i in review["issues"] if i["subject_key"] == "consort_2025.2")
+    assert finding["inspected_source_version_ids"] == reading["inspected_source_version_ids"]
+    assert finding["state"] == "reporting_gap"

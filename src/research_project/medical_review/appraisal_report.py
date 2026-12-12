@@ -61,6 +61,13 @@ def review_markdown(review, links=None):
             ):
                 if row[key]:
                     lines.extend([f"**{label}.** {_text(row[key])}", ""])
+            if row.get("inspected_source_version_ids"):
+                names = [
+                    s["source_id"]
+                    for s in review["sources"]
+                    if s.get("source_version_id") in row["inspected_source_version_ids"]
+                ]
+                lines.extend(["**Inspected sources.** " + _text(", ".join(names)), ""])
             for ev_id in row["evidence_ids"]:
                 ev = anchors[ev_id]
                 label = f"{_text(ev['source_id'])}, {_text(ev['locator'])}"

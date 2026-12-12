@@ -21,7 +21,7 @@ def _scope(row):
     return tuple(row.get(k) for k in SCOPE)
 
 
-def _validate_observation(row, check, reports, anchors, entities):
+def _validate_observation(row, check, reports, anchors, entities, absence_versions):
     if check is None or check["selection"] != "selected":
         raise ValueError("Observation is outside the selected rule and scope.")
     if row.get("state") not in PRIORITIES or not all(
@@ -30,7 +30,9 @@ def _validate_observation(row, check, reports, anchors, entities):
     ):
         raise ValueError("Observation needs a scoped subject, state and constructive feedback.")
     ids = row.get("evidence_ids")
-    if not isinstance(ids, list) or (not ids and row["state"] != "unassessed"):
+    if not isinstance(ids, list) or (
+        not ids and row["state"] != "unassessed" and not absence_versions
+    ):
         raise ValueError("A substantive appraisal requires exact evidence.")
     for key in ids:
         if (
@@ -54,7 +56,13 @@ def _consolidate(rows, check):
         "domain": check["primary_domain"],
         "proposals": rows,
     }
-    for key in ("evidence_ids", "claim_ids", "result_ids", "estimand_ids"):
+    for key in (
+        "evidence_ids",
+        "claim_ids",
+        "result_ids",
+        "estimand_ids",
+        "inspected_source_version_ids",
+    ):
         issue[key] = sorted({v for row in rows for v in row.get(key, [])})
     states = {r["state"] for r in rows}
     state = original["state"] if len(states) == 1 else "uncertain"
@@ -73,13 +81,31 @@ def assemble_appraisal(bundle, plan, ledger, modules):
         field + "s": {r[field]: r for r in ledger[group]}
         for field, group in (("claim_id", "claims"), ("result_id", "results"))
     }
+    omissions = {
+        (_scope(item), f"{item['pack']}.{item['item_id']}"): item["inspected_source_version_ids"]
+        for item in modules.get("design", {}).get("reporting_checklist", [])
+        if item["status"] == "not_found" and not item["source_gaps"]
+    }
     groups = {}
     assessed = set()
     for payload in modules.values():
         for row in payload["observations"]:
             unit = (_scope(row), row["check_id"])
             check = checks.get(unit)
-            _validate_observation(row, check, reports.get(_scope(row), set()), anchors, entities)
+            absence_versions = []
+            if (
+                check
+                and row["check_id"] == "core.reporting"
+                and row["state"] in {"reporting_gap", "optional"}
+            ):
+                absence_versions = omissions.get((_scope(row), row["subject_key"]), [])
+                if not set(absence_versions) <= set(check["source_version_ids"]):
+                    raise ValueError("Reporting-item inspection exceeds the authorized scope.")
+            _validate_observation(
+                row, check, reports.get(_scope(row), set()), anchors, entities, absence_versions
+            )
+            if absence_versions:
+                row = {**row, "inspected_source_version_ids": absence_versions}
             groups.setdefault((unit, row["subject_key"]), []).append(row)
             if row["state"] != "unassessed":
                 assessed.add(unit)

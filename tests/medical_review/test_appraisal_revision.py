@@ -115,3 +115,25 @@ def test_rejects_drift_wrong_scope_and_reverse_revision():
     b["issues"][0]["state"] = "supported"
     with pytest.raises(ValueError, match="identity"):
         compare_appraisals(a, b)
+
+
+def test_human_cannot_resolve_mortality_with_repaired_rash_endpoint():
+    first = {**row("mortality"), "endpoint_id": "death"}
+    second = {**row("rash", "supported"), "endpoint_id": "rash"}
+    old, new = snapshot(1, [first]), snapshot(2, [second], source="corrected")
+    decision = {
+        "previous_review_id": old["review_id"],
+        "current_review_id": new["review_id"],
+        "decisions": [
+            {
+                "previous_issue_id": "mortality",
+                "current_issue_id": "rash",
+                "decision": "resolved",
+                "reviewer": "synthetic fixture",
+                "rationale": "Different endpoints despite the same check.",
+                "evidence_ids": ["a"],
+            }
+        ],
+    }
+    with pytest.raises(ValueError, match="scope"):
+        compare_appraisals(old, new, decision)

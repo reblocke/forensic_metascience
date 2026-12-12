@@ -15,6 +15,16 @@ def validate_appraisal(review):
         raise ValueError("Duplicate issue identity in appraisal.")
 
 
+def _targets(review, issue, field):
+    targets = set(issue.get(field + "s", []))
+    for group, id_key in (("claims", "claim_id"), ("results", "result_id")):
+        linked = set(issue.get(id_key + "s", []))
+        targets.update(
+            row[field] for row in review.get(group, []) if row[id_key] in linked and row.get(field)
+        )
+    return targets
+
+
 def _decisions(previous, current, supplied, old, new):
     if supplied is None:
         return {}
@@ -35,8 +45,17 @@ def _decisions(previous, current, supplied, old, new):
             raise ValueError("Revision decisions require unique existing issue pairs.")
         if a != b and (a in new or b in old):
             raise ValueError("Mapping conflicts with an existing issue identity.")
-        if any(old[a].get(k) != new[b].get(k) for k in ("study_id", "comparison_id", "check_id")):
-            raise ValueError("Cannot map across study, comparison or check.")
+        if any(
+            old[a].get(k) != new[b].get(k)
+            for k in ("study_id", "comparison_id", "endpoint_id", "check_id")
+        ):
+            raise ValueError("Cannot map across study, comparison, endpoint or check scope.")
+        for field in ("estimand_id", "analysis_id"):
+            before, after = _targets(previous, old[a], field), _targets(current, new[b], field)
+            if before and after and before != after:
+                raise ValueError(
+                    "Revision decisions must refer to the same estimand and analysis scope."
+                )
         if decision.get("decision") not in {"same_issue", "resolved"} or not all(
             isinstance(decision.get(k), str) and decision[k].strip()
             for k in ("reviewer", "rationale")
