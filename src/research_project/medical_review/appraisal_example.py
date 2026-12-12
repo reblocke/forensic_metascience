@@ -13,6 +13,11 @@ from .records import PRIVATE_SOURCES, content_hash
 
 STUDY = "synthetic-appraisal-example"
 SUBJECT = {"study_id": STUDY, "comparison_id": "assigned", "endpoint_id": "day30"}
+SPENDING = {**SUBJECT, "endpoint_id": "spending-day30"}
+OUTSIDE_EVENTS = (
+    "We could not determine how many intervention participants had a day-30 event "
+    "recorded only outside the study hospital."
+)
 CLAIM = "Sixteen intervention participants had an event recorded by day 30."
 
 
@@ -47,7 +52,15 @@ def stage_example(repo, *, supporting, corrected):
         f"Abstract: 16 events among {denominator} {basis}.\n"
         f"Table 2: 16 events among 100 {basis}.\n" + CLAIM + "\n"
         "Events were ascertained from the study hospital's electronic records.\n"
-        "The analysis describes observed counts by randomized arm.\n",
+        "The analysis describes observed counts by randomized arm.\n"
+        "We targeted mean 30-day study-hospital spending per intervention participant, "
+        "including those with no charges.\n"
+        "Spending was right-skewed. We averaged untransformed dollars and used a "
+        "participant-level bootstrap to estimate uncertainty.\n"
+        "Mean study-hospital spending was 450 dollars per intervention participant.\n"
+        f"{OUTSIDE_EVENTS}\n"
+        "Answering this question would require linked external encounter records. "
+        "The study had access only to records from the study hospital.\n",
     )
     if supporting:
         source(
@@ -57,6 +70,21 @@ def stage_example(repo, *, supporting, corrected):
             "Report the denominator with an observed day-30 outcome.\n",
         )
         source("output", "analysis_output", f"16 events among 100 {basis}.\n")
+    documents.append(
+        {
+            "source_id": "outside-hospital-encounters",
+            "role": "analysis_output",
+            "report_ids": ["report"],
+            "availability": "inaccessible",
+            "date_precision": "unknown",
+        }
+    )
+    scope = {
+        "design": "randomized",
+        "aim": "descriptive",
+        "stage": "results",
+        "data_sources": ["ehr"],
+    }
     bundle = {
         "schema_version": "medical_review_bundle_v1",
         "study_id": STUDY,
@@ -65,13 +93,8 @@ def stage_example(repo, *, supporting, corrected):
         "reports": [{"report_id": "report", "study_ids": [STUDY], "mapping_reviewed": True}],
         "comparisons": [{"comparison_id": "assigned", "study_id": STUDY, "report_ids": ["report"]}],
         "appraisal_scopes": [
-            {
-                **SUBJECT,
-                "design": "randomized",
-                "aim": "descriptive",
-                "stage": "results",
-                "data_sources": ["ehr"],
-            }
+            {**SUBJECT, **scope},
+            {**SPENDING, **scope, "endpoint_features": ["spending"]},
         ],
         "documents": documents,
         "evidence": [],
@@ -104,6 +127,18 @@ def stage_example(repo, *, supporting, corrected):
             "references": [ref("manuscript", 2)],
         },
         {**common, "key": "table", "denominator": "100", "references": [ref("manuscript", 3)]},
+        {
+            **SPENDING,
+            "analysis_id": "mean-spending",
+            "estimand_id": "mean-hospital-spending-day30",
+            "key": "mean-spending",
+            "arm_order": ["intervention"],
+            "horizon": "30 days",
+            "scale": "arithmetic mean",
+            "units": "dollars per participant",
+            "point_estimate": "450",
+            "references": [ref("manuscript", 9)],
+        },
     ]
     specs = [
         {
@@ -113,7 +148,25 @@ def stage_example(repo, *, supporting, corrected):
             "status": "verbatim",
             "value": "Events were ascertained from the study hospital's electronic records.",
             "references": [ref("manuscript", 5)],
-        }
+        },
+        {
+            **SPENDING,
+            "analysis_id": "mean-spending",
+            "key": "spending-target",
+            "field": "summary_measure",
+            "status": "inferred",
+            "value": "arithmetic mean spending",
+            "references": [ref("manuscript", 7)],
+        },
+        {
+            **SPENDING,
+            "analysis_id": "mean-spending",
+            "key": "spending-estimator",
+            "field": "primary_estimator",
+            "status": "inferred",
+            "value": "arithmetic mean with suitable uncertainty",
+            "references": [ref("manuscript", 8)],
+        },
     ]
     if supporting:
         results.append(
@@ -144,7 +197,18 @@ def stage_example(repo, *, supporting, corrected):
                 "link_status": "matched",
                 "result_keys": ["table"],
                 "references": [ref("manuscript", 4)],
-            }
+            },
+            {
+                **SUBJECT,
+                "analysis_id": "observed",
+                "key": "outside-hospital-events",
+                "text": OUTSIDE_EVENTS,
+                "category": "descriptive_count",
+                "certainty": "reported",
+                "link_status": "unmatched",
+                "result_keys": [],
+                "references": [ref("manuscript", 10), ref("manuscript", 11)],
+            },
         ],
     }
 
