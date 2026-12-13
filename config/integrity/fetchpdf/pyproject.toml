@@ -1,0 +1,14 @@
+[project]
+name = "integrity-fetchpdf-environment"
+version = "0.1.0"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "fetchpdf @ git+https://github.com/The-Metascience-Observatory/fetchpdf.git@78e2a02a150361effa22b46856d95f828a48a3eb",
+]
+
+[tool.uv]
+package = false
+environments = [
+    "sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+]

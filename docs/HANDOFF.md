@@ -1,5 +1,37 @@
 # Handoff (for multi-session work)
 
+## 2026-12-12 — Scientific integrity audit
+
+The opt-in `scientific-integrity-audit` skill in `codex-personal-skills` calls this repository's screening, assessment and manuscript provenance commands. Each can run independently. The [operator guide](SCIENTIFIC_INTEGRITY.md) describes the executable interface, licenses, optional retrieval environment and evidence records. The [benchmark protocol](INTEGRITY_BENCHMARK.md) describes independent numerical and contextual evaluation.
+
+The pinned CPU detector found eight planted NumPy streams in nine CSV files. A separate native replay verified 240/240 source cells. The one historical measurement control produced zero alerts. The 512-draw index used 9,485,843 bytes across six generator specifications and 136 seeds per specification. The search covered ten numerical sequences and took 3.05 s on this host. All eight planted streams share a development family.
+
+A separate source check rejected a CSV extraction after all 30 entries disagreed with its primary PDF table. Its seeded signal was real in the derivative. A missing supplement and an explicitly disclosed R stream outside the NumPy index remained unevaluable. Rounded and reordered controls replayed across all 32 values. In a vector plot the detector recovered 32/32 vertical coordinates and 31/32 horizontal coordinates. A malformed drawing yielded zero evaluable sequences. In a second index the Python native replay passed. The fitted R transformation exceeded the eight-ULP tolerance on two near-zero values (16 and 64 ULPs), although the original independent R recipe reproduced all 32 printed values exactly. The decision rule was held fixed.
+
+The output-provenance exercise supported a recorded production run on historical public measurements and identified the role and input-hash mismatches in a substituted fixture. The private assessment appendix retained an unreviewed disposition. The CPU fallback path reported partial coverage when CUDA was requested. GPU performance and blinded reader accuracy remain unevaluated.
+
+A separate Codex context reader received twelve development vignettes in shuffled order with opaque identifiers, source disclosures and preset numerical evidence. It agreed with the frozen reference in 11/12 cases and abstained on the unsupported R stream. It identified the search limitation in its explanation. This exercise did not involve a human assessor or held-out cases.
+
+Two frozen synthetic PDF scatterplots tested whether native page coordinates retained the original drawing precision. The detector found three of four axes. Independent, operator-bound replay verified the x axes at their original precision (32/32 and 36/36 points). The first y axis produced no candidate. Four points on the second y axis disagreed with the specified projection, leaving that block unverified. A separate control showed that two different printed coordinates can share a binary32 representation. The PDF verifier rejects the mistyped digit after reading the original decimal operators. It derives the authoritative location from the actual page, series, axis and drawing range.
+
+Run these commands from the engine checkout after preparing the environment described in the operator guide. Use a new `$WORK` for each qualification and an existing pinned detector environment and index for `$DETECTOR_PYTHON` and `$INDEX`.
+
+```sh
+uv run --locked python scripts/integrity_benchmark.py smoke --out "$WORK/development-bundle"
+uv run --locked python scripts/integrity_audit.py screen \
+  --manifest "$WORK/development-bundle/reviewer/screen-families/all.json" \
+  --detector-python "$DETECTOR_PYTHON" --index "$INDEX" --out "$WORK/primary-screen"
+uv run --locked python scripts/integrity_audit.py validate --record "$WORK/primary-screen/screen.json"
+uv run --locked pytest -o addopts='' -q tests/test_integrity_*.py
+uv run --locked ruff check . && uv run --locked ruff format . --check
+```
+
+For native method integration, use the pinned R library and run `FORENSICS_REQUIRE_R_INTEGRATION=1 PYTHONPATH=src uv run --locked pytest -q -m native_r`. This includes the benchmark smoke test, which invokes R to generate the historical measurement control. In the skills checkout run `make check` and `make install-check`. Supply the optional pinned `INTEGRITY_FETCHPDF_PYTHON` to exercise its real CLI against a fixture transport.
+
+The reusable [study assessment workflow](SCIENTIFIC_INTEGRITY.md#assess-a-study) explains how to choose and run the original R checks and document comparisons, then attach their outputs to an integrity appendix. The `screen` receipt covers the RNG search. Check the separate method receipts to determine coverage for a broader review.
+
+The private qualification directory holds the original development receipts and score. Study identities, permissions, pilot progress and findings belong in the investigator's private ledger. The [pilot protocol](INTEGRITY_BENCHMARK.md#sampling-a-respiratory-literature-pilot) describes the sampling rule. Held-out performance still requires independent readers, a frozen scope and acceptance criteria.
+
 ## 2026-12-11 — Opt-in manuscript appraisal and revision comparison
 
 Run `uv run --offline --locked python scripts/medical_review.py appraisal-example --html --pdf`
