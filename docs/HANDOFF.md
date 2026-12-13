@@ -26,7 +26,7 @@ uv run --locked pytest -o addopts='' -q tests/test_integrity_*.py
 uv run --locked ruff check . && uv run --locked ruff format . --check
 ```
 
-For native method integration, use the pinned R library and run `FORENSICS_REQUIRE_R_INTEGRATION=1 PYTHONPATH=src uv run --locked pytest -q tests/test_r_integration.py`. In the skills checkout run `make check` and `make install-check`. Supply the optional pinned `INTEGRITY_FETCHPDF_PYTHON` to exercise its real CLI against a fixture transport.
+For native method integration, use the pinned R library and run `FORENSICS_REQUIRE_R_INTEGRATION=1 PYTHONPATH=src uv run --locked pytest -q -m native_r`. This includes the benchmark smoke test, which invokes R to generate the historical measurement control. In the skills checkout run `make check` and `make install-check`. Supply the optional pinned `INTEGRITY_FETCHPDF_PYTHON` to exercise its real CLI against a fixture transport.
 
 The reusable [study assessment workflow](SCIENTIFIC_INTEGRITY.md#assess-a-study) explains how to choose and run the original R checks and document comparisons, then attach their outputs to an integrity appendix. The `screen` receipt covers the RNG search. Check the separate method receipts to determine coverage for a broader review.
 

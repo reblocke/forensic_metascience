@@ -139,6 +139,7 @@ def test_empty_prediction_keeps_denominators(tmp_path):
     assert result["missing_predictions"] == 4
 
 
+@pytest.mark.native_r
 @pytest.mark.skipif(shutil.which("Rscript") is None, reason="native empirical control requires R")
 def test_smoke_cli(tmp_path):
     bundle = tmp_path / "smoke"
