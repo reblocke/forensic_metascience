@@ -969,3 +969,7 @@ Record decisions that affect reproducibility and interpretation.
   dependency, scientific qualification or merge occurs. Next is a supported upstream
   runtime/configuration that passes every mandatory check, then separate exact-source
   preparation/authorization. Historical acceptance evidence is not rewritten.
+
+## 2026-12-12 — Optional RNG provenance review
+
+The forensic engine owns the pinned detector adapter, source evidence, native replay and benchmark scoring. The opt-in personal skill selects the workflow for the requested question. Statistical, registration and manuscript checks run through their existing entry points. The `assess` command records the supplied results, exact source locations and human dispositions. INSPECT-SR retains its own review and synthesis rules. The CPU qualification used development controls and a reduced index. The investigator selects the study sources, permitted use and acceptance criteria for a blinded evaluation. [Operating guide](SCIENTIFIC_INTEGRITY.md) · [Benchmark design](INTEGRITY_BENCHMARK.md)

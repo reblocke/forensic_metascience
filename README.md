@@ -1,8 +1,9 @@
 # Forensic Meta-Science
 
 A research toolkit for checking published findings and reviewing medical studies
-with a traceable path back to the source documents. R runs the forensic methods;
-Python prepares evidence and coordinates workflows; Quarto produces reports.
+with a traceable path back to the source documents. R runs the statistical
+consistency checks. Python prepares evidence, runs the optional RNG detector,
+and coordinates the workflows. Quarto produces reports.
 Researchers and reviewers choose the checks, verify source evidence and make the
 final judgments.
 
@@ -11,6 +12,7 @@ final judgments.
 | Your goal | What the code provides | Start here |
 |---|---|---|
 | Get constructive feedback on a manuscript or protocol | Review potential threats to validity, inspect the evidence for each concern, and compare repairs across versions. | `scripts/medical_review.py appraise`; [manuscript appraisal guide](docs/MANUSCRIPT_APPRAISAL.md) |
+| Audit a numerical series, published claim, or submission output | Screen a frozen batch for seeded generation, assess a claim using completed method results, or trace an output to its producing run. | [Scientific integrity guide](docs/SCIENTIFIC_INTEGRITY.md) |
 | Screen a published study | Extract evidence, run selected forensic checks and retain method outputs, coverage and optional PDF reports. | `scripts/run_pipeline.sh`; [forensic contracts](docs/CREDIBILITY_CRITERIA.md) |
 | Prepare private prediction checks | Extract text and scaffold transcription for summary-statistic, classification, calibration and cohort-flow checks. Calculations need populated tables. | `scripts/run_manuscript_review.sh`; [example below](#private-prediction-manuscripts) |
 | Conduct an INSPECT-SR review | The pinned 21-check catalogue, source-linked evidence, independent reviewer submissions, adjudication, finalization and controlled synthesis export. | `scripts/inspect_sr.py`; [review guide](docs/INSPECT_SR.md) |
@@ -23,6 +25,13 @@ congruence (`registration`), caption and figure-sequence checks (`visual`),
 source and open-practice evidence (`transparency`), and cross-category coverage
 and concerns (`meta`). Plot digitization is an optional human-operated step.
 Image manipulation assessment requires human inspection.
+
+For a single figure or dataset, `integrity_audit.py screen` searches the supplied
+sources against the selected RNG index. For a broader assessment, choose the
+forensic categories that address the claim, run them through `scripts/run_pipeline.sh`,
+and give their results and source locations to `integrity_audit.py assess`.
+The private appendix records which checks ran and where evidence was missing.
+[Choose checks for a study](docs/SCIENTIFIC_INTEGRITY.md#assess-a-study)
 
 The workflows can be used separately. Medical reading adds proposals alongside
 forensic evidence; it cannot create a qualified numerical result or an INSPECT-SR

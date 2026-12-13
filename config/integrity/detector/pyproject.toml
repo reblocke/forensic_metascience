@@ -1,0 +1,14 @@
+[project]
+name = "integrity-detector-environment"
+version = "0.1.0"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "rngdetect @ git+https://github.com/The-Metascience-Observatory/metascience-observatory-rng-detector.git@2c1b4ec4d4515b497adb8ceb5ad062de21d21d80",
+]
+
+[tool.uv]
+package = false
+environments = [
+    "sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+]
